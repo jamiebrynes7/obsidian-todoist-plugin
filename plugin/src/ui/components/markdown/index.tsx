@@ -28,12 +28,11 @@ export const Markdown: React.FC<MarkdownProps> = ({ content, className }) => {
       const markdownContent = ref.current.querySelector("p");
 
       if (markdownContent !== null) {
-        markdownContent.parentElement?.removeChild(markdownContent);
-        ref.current.innerHTML = markdownContent.innerHTML;
+        ref.current.replaceChildren(...markdownContent.childNodes);
       }
     };
 
-    renderMarkdown();
+    void renderMarkdown();
   }, [content, renderChild]);
 
   return <div ref={ref} className={className} />;
