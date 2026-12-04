@@ -3,9 +3,9 @@
   "name": "Todoist Sync",
   "version": "2.6.0",
   "minAppVersion": "1.11.4",
-  "description": "Materialize Todoist tasks within Obsidian notes.",
+  "description": "Materialize Todoist tasks within your notes.",
   "author": "Jamie Brynes",
-  "authorUrl": "https://github.com/jamiebrynes7/obsidian-todoist-plugin",
+  "authorUrl": "https://github.com/jamiebrynes7",
   "isDesktopOnly": false,
   "fundingUrl": "https://www.buymeacoffee.com/jamiebrynes"
 }
