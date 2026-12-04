@@ -136,7 +136,7 @@ export class TodoistAdapter {
     }
 
     try {
-      this.api.withInner((api) => api.closeTask(id));
+      await this.api.withInner((api) => api.closeTask(id));
       this.tasksPendingClose.remove(id);
 
       for (const subscription of this.subscriptions.list()) {

@@ -96,7 +96,7 @@ class ReactRenderer<T extends {}> extends MarkdownRenderChild {
 
       for (const mutation of mutations) {
         for (const addedNode of mutation.addedNodes) {
-          if (!(addedNode instanceof HTMLElement)) {
+          if (!addedNode.instanceOf(HTMLElement)) {
             continue;
           }
 

@@ -8,9 +8,9 @@ type ErrorTree = string | { msg: string; children: ErrorTree[] };
 
 export class ParsingError extends Error {
   messages: ErrorTree[];
-  inner: unknown | undefined;
+  inner: unknown;
 
-  constructor(msgs: ErrorTree[], inner: unknown | undefined = undefined) {
+  constructor(msgs: ErrorTree[], inner?: unknown) {
     super(msgs.map((tree) => ParsingError.formatErrorTree(tree)).join("\n"));
     this.inner = inner;
     this.messages = msgs;
@@ -18,7 +18,8 @@ export class ParsingError extends Error {
 
   public toString(): string {
     if (this.inner) {
-      return `${this.message}: '${this.inner}'`;
+      const detail = this.inner instanceof Error ? this.inner.message : String(this.inner);
+      return `${this.message}: '${detail}'`;
     }
 
     return super.toString();

@@ -37,7 +37,13 @@ export const TokenChecker: React.FC<Props> = ({ tester }) => {
       }
 
       setTokenState(await TokenValidation.validate(token, tester));
-    })();
+    })().catch((error: unknown) => {
+      console.error("Failed to check API token:", error);
+      setTokenState({
+        kind: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    });
   }, [plugin, tester, tokenValidationCount]);
 
   const openModal = () => {
