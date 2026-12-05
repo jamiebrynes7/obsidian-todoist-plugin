@@ -1,4 +1,4 @@
-import { load as loadYaml } from "js-yaml";
+import { loadAll as loadAllYaml, load as loadYaml } from "js-yaml";
 import { z } from "zod";
 
 import { t } from "@/i18n";
@@ -75,8 +75,14 @@ function tryParseAsJson(raw: string): Record<string, unknown> {
   }
 }
 
-function tryParseAsYaml(raw: string): Record<string, unknown> {
+function tryParseAsYaml(raw: string): Record<string, unknown> | null {
   try {
+    // js-yaml 5 throws on input without a document, such as an empty or comment-only
+    // block, so detect that case and let schema validation report what is missing.
+    const docs = loadAllYaml(raw);
+    if (docs.length === 0) {
+      return null;
+    }
     return loadYaml(raw) as Record<string, unknown>;
   } catch (e) {
     throw new ParsingError(["Invalid YAML"], e);
