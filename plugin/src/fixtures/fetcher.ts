@@ -1,6 +1,8 @@
+import camelize from "camelize-ts";
 import snakify from "snakify-ts";
+import { z } from "zod";
 
-import type { Task } from "@/api/domain/task";
+import { createTaskParamsSchema, type Task, type TaskId } from "@/api/domain/task";
 import {
   type RequestParams,
   type StatusCode,
@@ -12,10 +14,14 @@ import type { FixtureSet } from "@/fixtures/fixtureSet";
 
 const apiPathPrefix = "/api/v1";
 const fixtureSyncToken = "fixture-sync-token";
+const closeTaskPath = /^\/tasks\/([^/]+)\/close$/;
+
+const createTaskBodySchema = createTaskParamsSchema.extend({ content: z.string() });
 
 export class FixtureFetcher implements WebFetcher {
   private readonly fixtures: FixtureSet;
-  private readonly tasks: Task[];
+  private tasks: Task[];
+  private createdTaskCount = 0;
 
   constructor(fixtures: FixtureSet) {
     assertFiltersResolve(fixtures);
@@ -34,6 +40,11 @@ export class FixtureFetcher implements WebFetcher {
       : url.pathname;
     const route = `${params.method} ${path}`;
 
+    const closeMatch = params.method === "POST" ? closeTaskPath.exec(path) : null;
+    if (closeMatch !== null) {
+      return this.closeTask(decodeURIComponent(closeMatch[1]));
+    }
+
     switch (route) {
       case "GET /tasks/filter":
         return this.filterTasks(url.searchParams.get("query"));
@@ -48,6 +59,8 @@ export class FixtureFetcher implements WebFetcher {
         });
       case "GET /user":
         return ok(this.fixtures.user);
+      case "POST /tasks":
+        return this.createTask(params.body);
       default:
         return error(StatusCodes.NotFound, `fixture api does not implement ${route}`);
     }
@@ -66,6 +79,56 @@ export class FixtureFetcher implements WebFetcher {
     const results = ids.flatMap((id) => this.tasks.filter((task) => task.id === id));
     return ok(singlePage(results));
   }
+
+  // Todoist completes a task's subtasks along with it.
+  private closeTask(id: TaskId): WebResponse {
+    if (!this.tasks.some((task) => task.id === id)) {
+      return error(StatusCodes.NotFound, `fixture set has no open task "${id}"`);
+    }
+
+    const closed = new Set([id]);
+    let previousSize = 0;
+    while (closed.size !== previousSize) {
+      previousSize = closed.size;
+      for (const task of this.tasks) {
+        if (task.parentId !== null && closed.has(task.parentId)) {
+          closed.add(task.id);
+        }
+      }
+    }
+
+    this.tasks = this.tasks.filter((task) => !closed.has(task.id));
+    return { statusCode: StatusCodes.NoContent, body: "" };
+  }
+
+  // Created tasks join no filter: filters are hand-mapped, so only unfiltered requests see them.
+  private createTask(body: string | undefined): WebResponse {
+    const parsed = createTaskBodySchema.safeParse(camelize(JSON.parse(body ?? "{}")));
+    if (!parsed.success) {
+      return error(StatusCodes.BadRequest, `invalid create task request: ${parsed.error.message}`);
+    }
+
+    const params = parsed.data;
+    this.createdTaskCount += 1;
+    const task: Task = {
+      id: `created-${this.createdTaskCount}`,
+      addedAt: this.fixtures.clock.instant,
+      content: params.content,
+      description: params.description ?? "",
+      projectId: params.projectId,
+      sectionId: params.sectionId ?? null,
+      parentId: null,
+      labels: params.labels ?? [],
+      priority: params.priority,
+      due: createdDue(params.dueDate, params.dueDatetime),
+      duration: null,
+      deadline: params.deadlineDate !== undefined ? { date: params.deadlineDate } : null,
+      childOrder: this.tasks.length,
+    };
+
+    this.tasks.push(task);
+    return ok(task);
+  }
 }
 
 const assertFiltersResolve = (fixtures: FixtureSet): void => {
@@ -76,6 +139,11 @@ const assertFiltersResolve = (fixtures: FixtureSet): void => {
       throw new Error(`fixture filter "${filter}" references unknown tasks: ${missing.join(", ")}`);
     }
   }
+};
+
+const createdDue = (date: string | undefined, datetime: string | undefined): Task["due"] => {
+  const value = datetime ?? date;
+  return value !== undefined ? { isRecurring: false, date: value } : null;
 };
 
 const singlePage = <T>(results: T[]) => ({ results, nextCursor: null });
