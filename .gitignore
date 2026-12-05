@@ -10,3 +10,6 @@ test-vault/.obsidian/todoist-token
 test-vault/.obsidian/workspace*.json
 test-vault/.obsidian/plugins/todoist-sync-plugin/*
 !test-vault/.obsidian/plugins/todoist-sync-plugin/data.json
+
+.ui-evidence/
+test-vault/_evidence/

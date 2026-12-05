@@ -7,7 +7,7 @@ Last verified: 2026-12-05
 All commands run from this `plugin/` directory:
 
 - `npm run dev` - Development build with type checking
-- `npm run dev:fixtures` - Development build in fixture mode: serves the API from `src/fixtures/starterSet.ts` with a frozen clock, no token or network (see `specs/2026-12-05-fixture-mode.md`)
+- `npm run dev:fixtures` - Development build in fixture mode: serves the API from `src/fixtures/starterSet.ts` with a frozen clock, no token or network (see `specs/2026-12-05-fixture-mode.md`). To capture what the plugin renders (screenshots, before/after evidence), use the `producing-ui-evidence` skill
 - `npm run build` - Production build
 - `npm run check` - TypeScript type checking only
 - `npm run test` - Run all tests (Vitest)
