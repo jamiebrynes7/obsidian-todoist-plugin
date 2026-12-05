@@ -32,7 +32,8 @@ export const ptBR: DeepPartial<Translations> = {
       header: "Atualização automática",
       toggle: {
         label: "Ativar atualização automática",
-        description: "Se as consultas devem ser atualizadas automaticamente em um intervalo definido",
+        description:
+          "Se as consultas devem ser atualizadas automaticamente em um intervalo definido",
       },
       interval: {
         label: "Intervalo da atualização automática",
@@ -132,7 +133,8 @@ export const ptBR: DeepPartial<Translations> = {
     taskNamePlaceholder: "Nome da tarefa",
     descriptionPlaceholder: "Descrição",
     appendedLinkToContentMessage: "Um link para esta página colocado no nome da tarefa",
-    appendedLinkToDescriptionMessage: "Um link para esta página será colocado na descrição da tarefa",
+    appendedLinkToDescriptionMessage:
+      "Um link para esta página será colocado na descrição da tarefa",
     cancelButtonLabel: "Cancelar",
     addTaskButtonLabel: "Adicionar tarefa",
     addTaskAndCopyAppLabel: "Adicionar tarefa e copiar link (APP)",
