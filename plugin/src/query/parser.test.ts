@@ -478,3 +478,20 @@ describe("parseQuery - error message snapshots", () => {
     });
   }
 });
+
+describe("parseQuery - documents without content", () => {
+  const testcases = [
+    { description: "empty", input: "" },
+    { description: "whitespace only", input: "  \n" },
+    { description: "comment only", input: "# just a comment\n" },
+  ];
+
+  for (const tc of testcases) {
+    it(`reports schema errors for ${tc.description} input`, () => {
+      expect(() => parseQuery(tc.input, taskQueryDefinition)).toThrowError(ParsingError);
+      expect(() => parseQuery(tc.input, taskQueryDefinition)).not.toThrowError(
+        "Unable to parse as YAML or JSON",
+      );
+    });
+  }
+});
