@@ -122,7 +122,7 @@ export class FixtureFetcher implements WebFetcher {
       priority: params.priority,
       due: createdDue(params.dueDate, params.dueDatetime),
       duration: null,
-      deadline: params.deadlineDate !== undefined ? { date: params.deadlineDate } : null,
+      deadline: params.deadlineDate === undefined ? null : { date: params.deadlineDate },
       childOrder: this.tasks.length,
     };
 
@@ -143,7 +143,7 @@ const assertFiltersResolve = (fixtures: FixtureSet): void => {
 
 const createdDue = (date: string | undefined, datetime: string | undefined): Task["due"] => {
   const value = datetime ?? date;
-  return value !== undefined ? { isRecurring: false, date: value } : null;
+  return value === undefined ? null : { isRecurring: false, date: value };
 };
 
 const singlePage = <T>(results: T[]) => ({ results, nextCursor: null });

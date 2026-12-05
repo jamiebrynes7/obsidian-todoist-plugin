@@ -45,7 +45,7 @@
     "vitest": "4.0.15"
   },
   "optionalDependencies": {
-    "@biomejs/cli-linux-x64-musl": "2.3.8"
+    "@biomejs/cli-linux-x64-musl": "2.6.10"
   },
   "overrides": {
     "rollup": "4.44.2"

@@ -134,7 +134,7 @@ type DateSuggestionProps = {
 };
 
 const DateSuggestion: React.FC<DateSuggestionProps> = ({ id, icon, label, target }) => {
-  const dayOfWeek = target !== undefined ? weekdayFormatter.format(target.toDate(timezone())) : "";
+  const dayOfWeek = target === undefined ? "" : weekdayFormatter.format(target.toDate(timezone()));
 
   return (
     <MenuItem id={id} aria-label={label}>

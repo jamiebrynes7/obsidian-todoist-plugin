@@ -47,9 +47,9 @@ export const QueryHeader: React.FC<Props> = ({
   const i18n = t().query.header.refreshTooltip;
 
   const refreshedAtDisplay =
-    refreshedTimestamp !== undefined
-      ? i18n.lastRefreshed(refreshedTimestamp.toLocaleString(locale(), { timeZone: timezone() }))
-      : i18n.notRefreshed;
+    refreshedTimestamp === undefined
+      ? i18n.notRefreshed
+      : i18n.lastRefreshed(refreshedTimestamp.toLocaleString(locale(), { timeZone: timezone() }));
 
   return (
     <div className="todoist-query-header">

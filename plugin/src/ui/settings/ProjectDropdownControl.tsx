@@ -29,7 +29,7 @@ export const ProjectDropdownControl: React.FC<Props> = ({ value, onChange }) => 
   }, [todoist]);
 
   const selectedProject =
-    selected !== null ? projects.find((p) => p.id === selected.projectId) : null;
+    selected === null ? null : projects.find((p) => p.id === selected.projectId);
   const isProjectDeleted = selected !== null && !selectedProject;
 
   const handleChange = async (ev: React.ChangeEvent<HTMLSelectElement>) => {
