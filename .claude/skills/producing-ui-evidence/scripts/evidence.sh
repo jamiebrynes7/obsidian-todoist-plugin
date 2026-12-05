@@ -11,7 +11,7 @@
 #   evidence.sh finish                                          restore and unlock
 #   evidence.sh status                                          show who holds the lock
 #
-# --base builds the merge-base with master (or --ref REF) from a reusable worktree at .ui-evidence/base.
+# --base builds the merge-base with master (or --ref REF) from one shared worktree, <main checkout>/.ui-evidence/base.
 # Scenarios default to every note in test-vault/scenarios/. --out defaults to .ui-evidence/<branch>/after,
 # or /before when the session was built with --base. Light images go to <out>-light.
 set -uo pipefail
@@ -20,7 +20,8 @@ MAIN=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 AGENT=$(git rev-parse --show-toplevel)
 VAULT="$MAIN/test-vault"
 LOCK="$MAIN/.ui-evidence/vault.lock"
-BASE="$AGENT/.ui-evidence/base"
+# Shared by every agent worktree; only the lock holder touches it, so one checkout and one npm ci serve all.
+BASE="$MAIN/.ui-evidence/base"
 STALE_SECONDS=1800
 SETTLE_TIMEOUT_MS=10000
 
@@ -63,9 +64,9 @@ prepare_base() {
   [ -d "$BASE" ] || git -C "$AGENT" worktree add --detach "$BASE" "$ref" >/dev/null || return 1
   git -C "$BASE" checkout --detach -q "$ref" || return 1
   local sum; sum=$(shasum "$BASE/package-lock.json" | cut -d' ' -f1)
-  if [ "$(cat "$AGENT/.ui-evidence/base.installed" 2>/dev/null)" != "$sum" ]; then
+  if [ "$(cat "$MAIN/.ui-evidence/base.installed" 2>/dev/null)" != "$sum" ]; then
     note "installing base dependencies"
-    (cd "$BASE" && npm ci --silent) && echo "$sum" > "$AGENT/.ui-evidence/base.installed"
+    (cd "$BASE" && npm ci --silent) && echo "$sum" > "$MAIN/.ui-evidence/base.installed"
   fi
 }
 
