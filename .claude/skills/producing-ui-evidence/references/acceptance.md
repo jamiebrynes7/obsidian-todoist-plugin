@@ -2,10 +2,10 @@
 
 ## The page
 
-Write `.ui-evidence/<branch>/acceptance.md`. It lists the change's UI-relevant acceptance criteria first, then one section per scenario. Each section has a one-line description and before | after tables for dark and light. Images are referenced by path relative to the page.
+Write `.ui-evidence/<branch>/acceptance.md`. It lists the change's UI-relevant acceptance criteria first, then one section per scenario. Each section has a one-line description and before | after tables for dark and light. Images are referenced by path relative to the page. Title it after the change, not the branch: agent worktree branches have names like `worktree-agent-…`.
 
 ```markdown
-# Acceptance: <branch> — <one-line summary of the change>
+# Acceptance: <one-line summary of the change>
 
 ## Criteria
 
@@ -38,7 +38,7 @@ Every scenario should have a before image, since befores can be captured at any 
 ## The plannotator loop
 
 ```bash
-plannotator annotate --gate --json --title "Acceptance: <branch>" .ui-evidence/<branch>/acceptance.md
+plannotator annotate --gate --json --title "Acceptance: <one-line summary>" .ui-evidence/<branch>/acceptance.md
 ```
 
 It blocks until the user decides, so run it with a 30-minute Bash timeout (1800000 ms), or in the background if you are notified when background commands exit. It serves the page from a local HTTP server. If the sandbox refuses the localhost socket, re-run it with permission to bind one. If it still exits non-zero or prints no decision, treat the pass as declined, giving the failure as the reason.

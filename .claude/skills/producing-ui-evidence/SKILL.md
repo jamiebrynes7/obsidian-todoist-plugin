@@ -21,8 +21,9 @@ bash .claude/skills/producing-ui-evidence/scripts/evidence.sh run name-a name-b 
 
 Run the script with no arguments for every subcommand and option.
 
-- **Defaults:** output goes to `.ui-evidence/<branch>/` in your worktree (gitignored). With no names, every scenario is captured.
-- **Before images:** `--base` builds the merge-base with master (or `--ref REF`) from a reusable worktree at `.ui-evidence/base`, but still renders *your* scenario notes. New scenarios therefore get a before image of the unchanged code, and befores can be captured at any time, before or after you change code.
+- **Defaults:** output goes to `.ui-evidence/<branch>/` in the worktree you run it from (gitignored), so run it from inside your own worktree. With no names, every scenario is captured. The first run in a fresh worktree also runs `npm ci` there.
+- **Before images:** `--base` builds your branch's merge-base with master, not your last commit. If your branch is stacked on another feature branch, pass `--ref <that branch>`. The build comes from one worktree shared by all agents, `.ui-evidence/base` in the main checkout, but it still renders *your* scenario notes. New scenarios therefore get a before image of the unchanged code, and befores can be captured at any time, before or after you change code.
+- **One command per step.** Claude Code's worktree guard refuses long compound commands, `cd` or `git -C` into the main checkout, and inline `obsidian … eval`, but allows short `bash <script>` calls. Run each script call as its own command, and write files with the Write tool rather than heredocs.
 - **Failures:** a scenario that doesn't settle within 10 seconds gets no PNG and is reported. The run exits non-zero, but the other scenarios are still captured.
 - **Leftover build:** the shared vault keeps the last session's build loaded. That's expected; the next session rebuilds.
 

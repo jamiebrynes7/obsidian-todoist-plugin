@@ -49,6 +49,10 @@ A second cold test found:
 - **Interactive befores:** while a session started with `--base` is open, `capture` defaults to `before/`, so interactive states pair by name with their afters. The lock's owner file records which tree the session was built from.
 - **Base dependencies:** `--base` sessions skip `npm ci` in the agent's own worktree.
 
+An end-to-end demo run, through to an approved acceptance pass, found:
+- **One base worktree:** a base worktree per agent worktree meant one `npm ci` each. The base worktree now lives once in the main checkout (`<main>/.ui-evidence/base`). That is safe because only the lock holder uses it. This supersedes the per-worktree location under "Before/after evidence".
+- **Docs:** befores come from master's merge-base (`--ref` for stacked branches); the worktree-guard guidance applies to the whole skill; acceptance pages are titled after the change, not the branch.
+
 ## Verified facts the script relies on
 
 - **Targeting:** the obsidian CLI targets a vault only by name, and `vault=<name>` must come before the command; written after it, it is silently ignored and the active vault is used. Separate per-worktree vaults would all be named `test-vault`, and registering a vault needs the GUI. Hence one shared vault.

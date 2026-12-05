@@ -4,7 +4,7 @@ An interactive state is driven by JavaScript run inside Obsidian while a session
 
 - **Return a value:** make a snippet an async IIFE that returns a short status string. `js` waits for the returned promise.
 - **Throw on failure:** `js` exits non-zero when the snippet throws, so check its exit status before capturing.
-- **One command per step.** Run each step below as its own Bash command. Claude Code's worktree guard refuses long compound commands and inline `obsidian … eval`, but allows short `bash <script>` calls.
+- **One command per step**, as `SKILL.md` explains.
 
 ```bash
 S=.claude/skills/producing-ui-evidence/scripts/evidence.sh
