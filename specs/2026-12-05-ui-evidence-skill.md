@@ -17,7 +17,7 @@ Give agents a repeatable way to see what the plugin renders, capture before/afte
 
 | Decision | Choice |
 | --- | --- |
-| Tooling | Skill-only: the skill documents obsidian CLI / CDP recipes. No capture script. |
+| Tooling | A bash script shipped in the skill (`scripts/evidence.sh`) with `run`, `start`/`open`/`js`/`capture`/`finish` and `status` subcommands. Revised from skill-only recipes after a cold test (see below). |
 | Scenario | One note per scenario, `test-vault/scenarios/<name>.md`, captured whole as `<name>.png`. Interactive states are produced by documented recipes, not by a runner. |
 | Initial scenarios | None. `test-vault/Fixtures.md` is deleted; changes add the scenarios they need. |
 | Appearance | Every scenario is captured in both dark and light. |
@@ -28,7 +28,23 @@ Give agents a repeatable way to see what the plugin renders, capture before/afte
 | Concurrency | An `mkdir` lock held for a whole capture session, broken when older than 30 minutes. |
 | Acceptance | `plannotator annotate --gate --json` with obelus's routing, recorded as an `Acceptance:` line in the PR body. |
 
-## Verified facts the recipes rely on
+## Revision: script instead of inline recipes
+
+A cold test by an agent in an isolated git worktree found that Claude Code's worktree guard refuses the inline recipes:
+- it treats `obsidian … eval` as shell `eval`
+- it refuses `git -C <main checkout>`
+- it refuses long compound commands
+
+The agent only succeeded by moving the steps into script files. The capture session therefore ships as `scripts/evidence.sh`. The steps below describe what the script does.
+
+The interactive flow keeps the lock across separate commands. Every command refreshes the lock's mtime so a long session isn't broken as stale. `capture --current [--selector CSS] NAME` captures the open view (or one element) without reopening the note. `js FILE` runs a JavaScript file in Obsidian and exits non-zero when it throws, because the obsidian CLI itself exits 0 on errors.
+
+The same test also found:
+- **Dependencies:** a fresh worktree needs `npm ci`; the script runs it when `node_modules` is missing.
+- **Build failures** must stop the session.
+- **Theme race:** `changeTheme` writes `appearance.json` asynchronously, so restore polls for up to 10 seconds before checking the file out.
+
+## Verified facts the script relies on
 
 - **Targeting:** the obsidian CLI targets a vault only by name, and `vault=<name>` must come before the command; written after it, it is silently ignored and the active vault is used. Separate per-worktree vaults would all be named `test-vault`, and registering a vault needs the GUI. Hence one shared vault.
 - **`eval`:** it awaits a returned promise, but rejects a top-level `return`.
@@ -36,7 +52,9 @@ Give agents a repeatable way to see what the plugin renders, capture before/afte
 - **Emulation:** `Emulation.setDeviceMetricsOverride` and `Emulation.setEmulatedMedia` (`prefers-reduced-motion: reduce`) work through `dev:cdp`. They persist until cleared with `Emulation.clearDeviceMetricsOverride` and an empty `setEmulatedMedia`.
 - **Full-height capture:** notes scroll inside Obsidian's own scroller, and blocks render lazily when scrolled into view. Setting the emulated viewport height to the scroller's `scrollHeight` plus the surrounding window chrome renders every block, so one clip of the scroller captures the whole note.
 - **Animations:** task fades run through the Web Animations API, so waiting on `document.getAnimations()` to finish settles them.
-- **Theme:** `app.changeTheme("moonstone" | "obsidian")` switches light/dark and is persisted to `test-vault/.obsidian/appearance.json`, which is committed, so it must be switched back.
+- **Theme:** `app.changeTheme("moonstone" | "obsidian")` switches light/dark and is persisted, asynchronously, to `test-vault/.obsidian/appearance.json`, which is committed, so it must be switched back.
+- **Hidden window:** a covered Obsidian window reports `visibilityState: "hidden"`, and with Electron's background throttling `requestAnimationFrame` never fires, so reading view never renders. `require("@electron/remote").getCurrentWebContents().setBackgroundThrottling(false)` fixes it; restore turns it back on.
+- **Reading view:** reading view and the hidden editor view both render the blocks, so selectors must be scoped to `.markdown-reading-view`. Switch modes with `view.setMode(view.modes.preview)`; changing the view state alone leaves reading view empty.
 - **Main checkout:** `git worktree list --porcelain` lists the main checkout first, from any worktree.
 
 ## Architecture

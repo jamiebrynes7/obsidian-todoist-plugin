@@ -1,35 +1,65 @@
 # Interactive states
 
-Run these inside a capture session (lock held, environment fixed), after opening the scenario note that the interaction starts from. Each recipe ends in a state you then capture with the step 4 loop body from `capture-session.md`, under a scenario-style name (e.g. `today-after-completing-standup`).
+An interactive state is driven by JavaScript run inside Obsidian while a session holds the lock. Write each snippet to a file under `.ui-evidence/` (gitignored) and run it with `evidence.sh js FILE`.
 
-Fixture mode applies writes in memory until the plugin reloads. Completing a task really does remove it, and step 3's reload of the next session restores it.
+- **Return a value:** make a snippet an async IIFE that returns a short status string. `js` waits for the returned promise.
+- **Throw on failure:** `js` exits non-zero when the snippet throws, which stops an `&&` chain before a wrong capture.
+
+```bash
+S=.claude/skills/producing-ui-evidence/scripts/evidence.sh
+bash $S start                       # lock, build, sync, fix the environment
+bash $S open today-and-overdue      # the scenario the interaction starts from
+bash $S js .ui-evidence/complete-standup.js \
+  && bash $S capture --current today-after-completing-standup
+bash $S finish                      # always: restore and unlock
+```
+
+`capture --current NAME` captures the open view as it is, without reopening the note, in both themes. Add `--selector CSS` to capture one element instead of the note, such as a modal. Run `finish` even when a step fails, or the lock stays held until it goes stale.
+
+Notes:
+- **Reading view.** Captures use reading view. The hidden editor view renders the blocks too, so prefix selectors with `.markdown-reading-view` or you will match elements twice.
+- **Writes persist until reload.** Fixture mode applies writes in memory until the plugin reloads, so a completed task stays gone until the next `start`.
 
 ## Complete a task
 
-Find the task by its content and click its checkbox. Then wait for it to leave the DOM.
+Each task row is a `.todoist-task-container` holding the `.todoist-task-checkbox` and the `.todoist-task`.
 
-```bash
-o eval code='(async () => { const content = "Team standup"; const task = [...document.querySelectorAll(".workspace-leaf.mod-active .todoist-task")].find((t) => t.innerText.includes(content)); if (!task) return "no task: " + content; task.querySelector(".todoist-task-checkbox").click(); const start = Date.now(); while (document.contains(task) && Date.now() - start < 5000) await new Promise((r) => setTimeout(r, 100)); return document.contains(task) ? "still present" : "completed"; })()'
-```
-
-## Hover
-
-Obsidian tooltips and hover states respond to real pointer events, so drive the hover through CDP at the element's centre:
-
-```bash
-P=$(o eval code='(() => { const r = document.querySelector("<selector>").getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()' | sed 's/^=> //')
-o dev:cdp method=Input.dispatchMouseEvent params="{\"type\":\"mouseMoved\",\"x\":$(echo "$P" | jq .x),\"y\":$(echo "$P" | jq .y)}"
+```js
+(async () => {
+  const content = "Team standup";
+  const row = [...document.querySelectorAll(".markdown-reading-view .todoist-task-container")]
+    .find((r) => r.querySelector(".todoist-task-content")?.innerText === content);
+  if (!row) throw new Error("no task: " + content);
+  row.querySelector(".todoist-task-checkbox").click();
+  const start = Date.now();
+  while (document.contains(row) && Date.now() - start < 5000) await new Promise((r) => setTimeout(r, 100));
+  if (document.contains(row)) throw new Error("task still present: " + content);
+  return "completed " + content;
+})()
 ```
 
 ## Open the create-task modal
 
-```bash
-o command id=todoist-sync-plugin:add-task
-o eval code='new Promise((resolve) => { const start = Date.now(); const check = () => document.querySelector(".modal-container .modal") ? resolve("open") : Date.now() - start > 5000 ? resolve("modal did not open") : setTimeout(check, 100); check(); })'
+```js
+(async () => {
+  app.commands.executeCommandById("todoist-sync-plugin:add-task");
+  const start = Date.now();
+  while (!document.querySelector(".modal-container .modal") && Date.now() - start < 5000) await new Promise((r) => setTimeout(r, 100));
+  if (!document.querySelector(".modal-container .modal")) throw new Error("create-task modal did not open");
+  return "modal open";
+})()
 ```
 
-A modal is not part of the note, so capture it with a clip of `.modal-container .modal` rather than the step 4 note clip. Close it afterwards with `o eval code='(document.querySelector(".modal-container .modal-close-button")?.click(), "closed")'`.
+Capture it with `capture --current --selector ".modal-container .modal" create-task-modal`. Close it before `finish` with:
 
-List other command ids with `o commands filter=todoist-sync-plugin`.
+```js
+(document.querySelector(".modal-container .modal-close-button")?.click(), "closed")
+```
 
-Date pickers inside the modal use React Aria's calendar, which highlights the real current date and follows the system locale. Calendar captures are not reproducible across days and machines; say so if you include one.
+To see the other commands, run `app.commands.listCommands().filter((c) => c.id.startsWith("todoist-sync-plugin:")).map((c) => c.id)` in a `js` file.
+
+Date pickers inside the modal use React Aria's calendar, which highlights the real current date and follows the system locale. Calendar captures are therefore not reproducible across days or machines; say so if you include one.
+
+## Hover
+
+Hover states and tooltips respond to real pointer events. Dispatch one through CDP at the element's centre: first measure the element in a `js` snippet that returns its centre, then run `obsidian vault=test-vault dev:cdp method=Input.dispatchMouseEvent params='{"type":"mouseMoved","x":X,"y":Y}'`. Capture with `--current`. Switching theme between the dark and light captures can drop a hover, so check both images.
