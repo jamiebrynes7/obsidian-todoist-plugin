@@ -3,7 +3,7 @@
   "version": "2.7.0",
   "description": "A Todoist plugin for Obsidian",
   "scripts": {
-    "check": "tsgo --noEmit",
+    "check": "tsc --noEmit",
     "dev": "npm run check && VITE_ENV=dev vite build",
     "dev:fixtures": "npm run check && VITE_ENV=dev VITE_TODOIST_FIXTURES=1 vite build",
     "build": "vite build",

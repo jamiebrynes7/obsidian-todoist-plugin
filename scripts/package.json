@@ -6,7 +6,7 @@
   "scripts": {
     "gen": "vite-node src/gen-lang-status.ts",
     "release": "vite-node src/release.ts",
-    "check": "tsgo --noEmit",
+    "check": "tsc --noEmit",
     "lint:check": "biome check .",
     "lint:fix": "biome check --write ."
   },
