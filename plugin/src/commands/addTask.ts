@@ -1,4 +1,4 @@
-import { MarkdownView, type TFile } from "obsidian";
+import type { TFile } from "obsidian";
 
 import type { MakeCommand } from "@/commands";
 import type { Translations } from "@/i18n/translation";
@@ -50,16 +50,19 @@ const makeCallback = (plugin: TodoistPlugin, opts?: Partial<TaskCreationOptions>
   };
 };
 
+// `activeEditor` covers editors embedded in other views (e.g. canvas cards),
+// which `getActiveViewOfType(MarkdownView)` misses.
 const grabSelection = (plugin: TodoistPlugin): string => {
-  const editorView = plugin.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
+  const editor = plugin.app.workspace.activeEditor?.editor;
 
-  if (editorView !== undefined) {
-    return editorView.getSelection();
+  if (editor !== undefined) {
+    return editor.getSelection();
   }
 
   return window.getSelection()?.toString() ?? "";
 };
 
 const getFileContext = (plugin: TodoistPlugin): TFile | undefined => {
-  return plugin.app.workspace.getActiveFile() ?? undefined;
+  const { workspace } = plugin.app;
+  return workspace.activeEditor?.file ?? workspace.getActiveFile() ?? undefined;
 };
