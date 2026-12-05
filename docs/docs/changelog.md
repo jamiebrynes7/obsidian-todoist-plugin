@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The edit button on query blocks now works correctly in popout windows.
 - The edit button on query blocks opens the block for editing again in recent Obsidian versions, and Obsidian's own edit button no longer appears alongside it.
 - Adding a task from text selected in a canvas card now fills in the selected text, and links to the embedded note rather than the canvas.
+- Links to the current note in added tasks now work when the note's path or vault name contains parentheses, e.g. a folder named `1.1) General`.
 
 ## v2.6.0 (2026-02-01)
 

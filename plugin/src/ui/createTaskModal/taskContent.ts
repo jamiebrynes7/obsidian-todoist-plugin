@@ -6,10 +6,15 @@ export type FileInfo = {
   vaultName: string;
 };
 
+// `encodeURIComponent` leaves parentheses alone, but an unescaped `)` ends a
+// Markdown link's URL early.
+const encodeForMarkdownUrl = (value: string): string =>
+  encodeURIComponent(value).replace(/\(/g, "%28").replace(/\)/g, "%29");
+
 const FileInfo = {
   mdFileUri: (file: FileInfo): string => {
-    const vault = encodeURIComponent(file.vaultName);
-    const filepath = encodeURIComponent(file.path);
+    const vault = encodeForMarkdownUrl(file.vaultName);
+    const filepath = encodeForMarkdownUrl(file.path);
 
     return `[${file.name}](obsidian://open?vault=${vault}&file=${filepath})`;
   },
