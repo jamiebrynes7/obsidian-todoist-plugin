@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.8",
-    "@types/node": "24.0.13",
+    "@types/node": "24.19.4",
     "@typescript/native-preview": "^7.0.0-dev.20251130.1",
     "typescript": "5.9.3",
     "vite": "7.2.7",
