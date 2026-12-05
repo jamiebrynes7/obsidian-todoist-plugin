@@ -183,14 +183,15 @@ capture_all() {
     dir="$out"; [ "$theme" = moonstone ] && dir="$out-light"
     mkdir -p "$dir"
     js "(app.changeTheme(\"$theme\"), \"ok\")" >/dev/null
-    while read -r name; do
+    # Names come in on fd 3: the obsidian CLI reads stdin and would swallow the rest of the list.
+    while read -r name <&3; do
       touch "$LOCK"
       if $CURRENT; then
         capture_current "$dir/$name.png" || failures=$((failures + 1))
       else
         { close_modals && open_scenario "$name" && capture_current "$dir/$name.png"; } || failures=$((failures + 1))
       fi
-    done < <(scenario_names "$@")
+    done 3< <(scenario_names "$@")
   done
   [ "$failures" -eq 0 ] || { note "$failures capture(s) failed"; return 1; }
 }
