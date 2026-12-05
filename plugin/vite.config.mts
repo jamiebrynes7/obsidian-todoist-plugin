@@ -66,9 +66,51 @@ function copyManifestPlugin(): PluginOption {
   };
 }
 
+// React 19 can inject <script src> tags into <head> (ReactDOM.preinit and hoisted
+// <script async> elements). We use neither, but the code trips Obsidian's
+// plugin scorecard, so remove the capability: these paths now throw instead.
+function stripReactScriptInjectionPlugin(): PluginOption {
+  const target = "react-dom/cjs/react-dom-client.production.js";
+  const pattern = /\b(\w+)\.createElement\("script"\)/g;
+  const expectedMatches = 3;
+  let patched = false;
+
+  return {
+    name: "strip-react-script-injection",
+    apply: "build",
+    transform(code, id) {
+      if (!id.replaceAll("\\", "/").endsWith(target)) {
+        return null;
+      }
+
+      const matches = code.match(pattern)?.length ?? 0;
+      if (matches !== expectedMatches) {
+        this.error(
+          `Expected ${expectedMatches} script element sites in ${target}, found ${matches}. React has changed; update this plugin.`,
+        );
+      }
+
+      patched = true;
+      return {
+        code: code.replace(
+          pattern,
+          '(() => { throw new Error("Script resources are disabled in this build"); })()',
+        ),
+        map: null,
+      };
+    },
+    buildEnd() {
+      if (!patched) {
+        this.error(`${target} was never loaded; the script injection patch did not apply.`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    stripReactScriptInjectionPlugin(),
     copyManifestPlugin(),
     replace({
       preventAssignment: true,
