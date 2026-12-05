@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adding a task from text selected in a canvas card now fills in the selected text, and links to the embedded note rather than the canvas.
 - Links to the current note in added tasks now work when the note's path or vault name contains parentheses, e.g. a folder named `1.1) General`.
 
+### 🌐 Translations
+
+- Added translations for Brazilian Portuguese (`pt-BR` language code). Thanks [@xupisco](https://github.com/xupisco) for the contribution!
+
 ## v2.6.0 (2026-02-01)
 
 ### ✨ Features

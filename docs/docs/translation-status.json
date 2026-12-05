@@ -10,6 +10,11 @@
       "name": "Nederlands",
       "code": "nl",
       "completed": 146
+    },
+    {
+      "name": "Portugues do Brasil",
+      "code": "pt-BR",
+      "completed": 215
     }
   ]
 }
