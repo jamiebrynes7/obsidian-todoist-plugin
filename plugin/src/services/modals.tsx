@@ -25,7 +25,12 @@ class ReactModal<T extends {}> extends Modal {
     this.reactRoot = createRoot(this.contentEl);
 
     const popoverContainerEl = this.containerEl.createDiv();
-    popoverContainerEl.style.position = "relative";
+    // Pin the container to the viewport origin. react-aria (since 3.54) double-counts a
+    // positioned container's offset when clamping popovers to the boundary, which pushes
+    // every popover to the container's left edge. At (0, 0) that offset is zero.
+    popoverContainerEl.style.position = "absolute";
+    popoverContainerEl.style.top = "0";
+    popoverContainerEl.style.left = "0";
 
     const modal: ModalInfo = {
       close: () => this.close(),
