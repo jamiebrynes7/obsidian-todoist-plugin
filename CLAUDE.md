@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Last verified: 2026-03-07
+Last verified: 2026-12-05
 
 ## Monorepo Structure
 
@@ -27,3 +27,4 @@ Each workspace has its own `package.json` and commands. See workspace-specific `
 - No default exports (enforced by Biome `noDefaultExport` rule)
 - All user-facing text in the plugin must use i18n (see `plugin/CLAUDE.md`)
 - Run lint/format checks from the workspace directory: `npm run lint:check` / `npm run lint:fix`
+- Reference issues in commits and PRs with `Addresses #123`, never `Fixes`/`Closes`/`Resolves`: those close the issue on merge, but issues stay open until the fix ships in a release

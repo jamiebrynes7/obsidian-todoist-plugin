@@ -60,6 +60,10 @@ plugin/, the build still breaks at runtime without this.
 
 DO NOT add Claude as a coauthor to the commit.
 
+## Issue References
+
+Reference issues with `Addresses #123`, never `Fixes`, `Closes` or `Resolves`. GitHub closes an issue as soon as a commit with one of those keywords lands on master, but issues should stay open until the fix ships in a release.
+
 ## Process
 
 1. Run `git status` to see staged and unstaged changes
