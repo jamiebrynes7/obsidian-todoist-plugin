@@ -122,6 +122,56 @@ describe("FixtureFetcher", () => {
     expect(response.body).toContain("GET /projects");
   });
 
+  it("omits a closed task and its subtasks from later results", async () => {
+    const client = makeClient();
+
+    await client.closeTask("1");
+
+    expect((await client.getTasks("#Project A")).map((task) => task.id)).toEqual(["2"]);
+    expect((await client.getTasks()).map((task) => task.id)).toEqual(["2"]);
+  });
+
+  it("rejects closing a task that is not open with a 404", async () => {
+    const client = makeClient();
+    await client.closeTask("2");
+
+    const request = client.closeTask("2");
+
+    await expect(request).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("restores closed tasks in a fresh fetcher", async () => {
+    const fixtures = makeFixtures();
+    await makeClient(fixtures).closeTask("1");
+
+    const tasks = await makeClient(fixtures).getTasks("today");
+
+    expect(tasks.map((task) => task.id)).toEqual(["1"]);
+  });
+
+  it("returns a created task without adding it to any filter", async () => {
+    const client = makeClient();
+
+    const created = await client.createTask("Buy milk", {
+      priority: Priorities.P2,
+      projectId: "project-a",
+      labels: ["errand"],
+      dueDate: "2026-03-05",
+      deadlineDate: "2026-03-06",
+    });
+
+    expect(created).toMatchObject({
+      content: "Buy milk",
+      priority: Priorities.P2,
+      projectId: "project-a",
+      labels: ["errand"],
+      due: { isRecurring: false, date: "2026-03-05" },
+      deadline: { date: "2026-03-06" },
+    });
+    expect((await client.getTasks("#Project A")).map((task) => task.id)).toEqual(["3", "1", "2"]);
+    expect((await client.getTasks()).map((task) => task.id)).toContain(created.id);
+  });
+
   it("refuses a fixture set whose filters reference unknown tasks", () => {
     const fixtures = makeFixtures({ filters: { today: ["1", "missing"] } });
 
