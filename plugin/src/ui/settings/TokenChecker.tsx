@@ -1,11 +1,10 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 
+import { makeApiClient } from "@/api/factory";
 import { t } from "@/i18n";
 import { PluginContext } from "@/ui/context";
 
-import { TodoistApiClient } from "../../api";
-import { ObsidianFetcher } from "../../api/fetcher";
 import { TokenValidation } from "../../token";
 import { TokenValidationIcon } from "../components/token-validation-icon";
 import { Setting } from "./SettingItem";
@@ -52,7 +51,7 @@ export const TokenChecker: React.FC<Props> = ({ tester }) => {
         setTokenValidationCount((old) => old + 1);
 
         await tokenAccessor.write(token);
-        await todoist.initialize(new TodoistApiClient(token, new ObsidianFetcher()));
+        await todoist.initialize(makeApiClient(token));
       },
     });
   };

@@ -3,9 +3,10 @@ import "@/styles/main.scss";
 import type { PluginManifest } from "obsidian";
 import { type App, Notice, Plugin } from "obsidian";
 
-import { TodoistApiClient } from "@/api";
-import { ObsidianFetcher } from "@/api/fetcher";
+import { makeApiClient } from "@/api/factory";
 import { registerCommands } from "@/commands";
+import { makeFixtureApiClient } from "@/fixtures/client";
+import { fixtureModeEnabled } from "@/fixtures/mode";
 import { secondsToMillis } from "@/infra/time";
 import { QueryInjector } from "@/query/injector";
 import { makeServices, type Services } from "@/services";
@@ -55,18 +56,23 @@ export default class TodoistPlugin extends Plugin {
   }
 
   private async loadApiClient(): Promise<void> {
+    if (fixtureModeEnabled) {
+      await this.services.todoist.initialize(makeFixtureApiClient());
+      return;
+    }
+
     const accessor = this.services.token;
     const token = await accessor.read();
 
     if (token !== null) {
-      await this.services.todoist.initialize(new TodoistApiClient(token, new ObsidianFetcher()));
+      await this.services.todoist.initialize(makeApiClient(token));
       return;
     }
 
     this.services.modals.onboarding({
       onTokenSubmit: async (token) => {
         await accessor.write(token);
-        await this.services.todoist.initialize(new TodoistApiClient(token, new ObsidianFetcher()));
+        await this.services.todoist.initialize(makeApiClient(token));
       },
     });
   }

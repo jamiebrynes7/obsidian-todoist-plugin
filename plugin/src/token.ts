@@ -1,5 +1,4 @@
-import { TodoistApiClient } from "@/api";
-import { ObsidianFetcher } from "@/api/fetcher";
+import { makeApiClient } from "@/api/factory";
 import { t } from "@/i18n";
 
 export namespace TokenValidation {
@@ -34,7 +33,7 @@ export namespace TokenValidation {
   export type TokenTester = (token: string) => Promise<boolean>;
 
   export const DefaultTester: TokenTester = async (token: string): Promise<boolean> => {
-    const api = new TodoistApiClient(token, new ObsidianFetcher());
+    const api = makeApiClient(token);
 
     try {
       await api.getUser();

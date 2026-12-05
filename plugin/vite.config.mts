@@ -31,6 +31,11 @@ function getBuildStamp(): string {
   return `v${version}-${commitSha}-${timestamp}`;
 }
 
+function getFixtureMode(): boolean {
+  const env = loadEnv("prod", process.cwd());
+  return env?.VITE_ENV === "dev" && env?.VITE_TODOIST_FIXTURES === "1";
+}
+
 function getShouldMinify(): boolean {
   const env = loadEnv("prod", process.cwd());
   return env?.VITE_ENV !== "dev";
@@ -64,6 +69,7 @@ export default defineConfig({
     replace({
       "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
       SYNC_WITH_TODOIST_BUILD_STAMP: getBuildStamp(),
+      SYNC_WITH_TODOIST_FIXTURE_MODE: JSON.stringify(getFixtureMode()),
     }),
     bundleAnalyzerPlugin(),
   ],
