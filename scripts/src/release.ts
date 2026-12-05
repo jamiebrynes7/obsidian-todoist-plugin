@@ -1,7 +1,8 @@
 import pc from "picocolors";
 
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as readline from "node:readline";
 
@@ -382,9 +383,17 @@ async function updateAndPublishRelease(version: string): Promise<void> {
   logCompleted("Draft release found");
 
   logStarted("Publishing release...");
-  exec(
-    `gh release edit ${version} --title "Sync with Todoist Plugin - v${version}" --notes ${JSON.stringify(changelogContent)} --draft=false`,
-  );
+  // Pass the notes through a file: on the command line, the shell runs backticked text as a command.
+  const notesDir = mkdtempSync(join(tmpdir(), "release-notes-"));
+  const notesPath = join(notesDir, "notes.md");
+  writeFileSync(notesPath, changelogContent);
+  try {
+    exec(
+      `gh release edit ${version} --title "Sync with Todoist Plugin - v${version}" --notes-file "${notesPath}" --draft=false`,
+    );
+  } finally {
+    rmSync(notesDir, { recursive: true, force: true });
+  }
 
   logCompleted(`Release v${version} published successfully! 🎉`);
 }
