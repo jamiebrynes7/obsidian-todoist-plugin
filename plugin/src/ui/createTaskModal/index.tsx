@@ -127,10 +127,10 @@ const calculateDefaultLabels = (
 
   for (const defaultLabel of labelsSetting) {
     const label = allLabels.find((l) => l.id === defaultLabel.labelId);
-    if (label !== undefined) {
-      validLabels.push(label);
-    } else {
+    if (label === undefined) {
       deletedLabelNames.push(defaultLabel.labelName);
+    } else {
+      validLabels.push(label);
     }
   }
 
@@ -222,13 +222,13 @@ const CreateTaskModalContent: React.FC<CreateTaskProps> = ({
     };
 
     if (dueDate !== undefined) {
-      if (dueDate.timeInfo !== undefined) {
+      if (dueDate.timeInfo === undefined) {
+        params.dueDate = dueDate.date.toString();
+      } else {
         params.dueDatetime = toZoned(
           toCalendarDateTime(dueDate.date, dueDate.timeInfo.time),
           timezone(),
         ).toAbsoluteString();
-      } else {
-        params.dueDate = dueDate.date.toString();
       }
     }
 

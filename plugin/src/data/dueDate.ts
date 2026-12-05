@@ -63,7 +63,7 @@ const parseDueDate = (dueDate: ApiDueDate, duration?: ApiDuration): DueDate => {
 
   return {
     start: calculateDateInfo(start),
-    end: end !== undefined ? calculateDateInfo(end) : undefined,
+    end: end === undefined ? undefined : calculateDateInfo(end),
   };
 };
 

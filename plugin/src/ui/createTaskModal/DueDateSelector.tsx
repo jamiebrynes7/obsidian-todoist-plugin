@@ -187,13 +187,13 @@ const getLabel = (selected: DueDate | undefined) => {
   }
 
   let dateString: string;
-  if (selected.timeInfo !== undefined) {
+  if (selected.timeInfo === undefined) {
+    dateString = selected.date.toString();
+  } else {
     dateString = toZoned(
       toCalendarDateTime(selected.date, selected.timeInfo.time),
       timezone(),
     ).toAbsoluteString();
-  } else {
-    dateString = selected.date.toString();
   }
 
   const apiDueDate: ApiDueDate = {
@@ -214,7 +214,7 @@ type DateSuggestionProps = {
 };
 
 const DateSuggestion: React.FC<DateSuggestionProps> = ({ id, icon, label, target }) => {
-  const dayOfWeek = target !== undefined ? weekdayFormatter.format(target.toDate(timezone())) : "";
+  const dayOfWeek = target === undefined ? "" : weekdayFormatter.format(target.toDate(timezone()));
 
   return (
     <MenuItem id={id} aria-label={label}>

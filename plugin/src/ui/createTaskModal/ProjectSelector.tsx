@@ -248,7 +248,7 @@ const ButtonLabel: React.FC<ProjectIdentifier> = ({ projectId, sectionId }) => {
     throw new Error("Could not find selected project");
   }
 
-  const selectedSection = sectionId !== undefined ? sections.byId(sectionId) : undefined;
+  const selectedSection = sectionId === undefined ? undefined : sections.byId(sectionId);
 
   return (
     <>
