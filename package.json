@@ -14,7 +14,6 @@
     "@biomejs/biome": "2.6.10",
     "@types/node": "24.19.4",
     "typescript": "7.0.2",
-    "vite": "7.2.7",
-    "vite-tsconfig-paths": "5.1.4"
+    "vite": "8.4.1"
   }
 }
