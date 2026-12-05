@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Filter strings now have Unicode whitespace characters (e.g., non-breaking spaces from copy-paste) normalized to regular spaces, preventing API errors.
 - If completing a task fails in Todoist, the task now reappears in your query instead of silently disappearing.
 - The edit button on query blocks now works correctly in popout windows.
+- The edit button on query blocks opens the block for editing again in recent Obsidian versions, and Obsidian's own edit button no longer appears alongside it.
 
 ## v2.6.0 (2026-02-01)
 

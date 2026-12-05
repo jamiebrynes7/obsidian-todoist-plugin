@@ -95,18 +95,27 @@ class ReactRenderer<T extends {}> extends MarkdownRenderChild {
       }
 
       for (const mutation of mutations) {
+        // Our own React tree never contains the button.
+        if (this.containerEl.contains(mutation.target)) {
+          continue;
+        }
+
         for (const addedNode of mutation.addedNodes) {
           if (!addedNode.instanceOf(HTMLElement)) {
             continue;
           }
 
-          if (!addedNode.classList.contains("edit-block-button")) {
+          // Newer Obsidian versions nest the button inside an `.embed-actions` wrapper.
+          const button = addedNode.matches(".edit-block-button")
+            ? addedNode
+            : addedNode.querySelector<HTMLElement>(".edit-block-button");
+          if (button === null) {
             continue;
           }
 
-          addedNode.hide();
+          button.hide();
           this.store.setState({
-            click: () => addedNode.click(),
+            click: () => button.click(),
           });
           return;
         }
@@ -118,6 +127,7 @@ class ReactRenderer<T extends {}> extends MarkdownRenderChild {
     if (this.containerEl.parentElement !== null) {
       this.observer.observe(this.containerEl.parentElement, {
         childList: true,
+        subtree: true,
       });
     }
 
