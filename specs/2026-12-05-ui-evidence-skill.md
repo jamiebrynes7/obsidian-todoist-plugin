@@ -44,6 +44,11 @@ The same test also found:
 - **Build failures** must stop the session.
 - **Theme race:** `changeTheme` writes `appearance.json` asynchronously, so restore polls for up to 10 seconds before checking the file out.
 
+A second cold test found:
+- **Leftover modals:** a modal left open by an earlier session covered later captures. `start`, `open`, scenario captures and `finish` now close open modals by pressing Escape through CDP (verified to close the create-task modal), and fail if one stays open.
+- **Interactive befores:** while a session started with `--base` is open, `capture` defaults to `before/`, so interactive states pair by name with their afters. The lock's owner file records which tree the session was built from.
+- **Base dependencies:** `--base` sessions skip `npm ci` in the agent's own worktree.
+
 ## Verified facts the script relies on
 
 - **Targeting:** the obsidian CLI targets a vault only by name, and `vault=<name>` must come before the command; written after it, it is silently ignored and the active vault is used. Separate per-worktree vaults would all be named `test-vault`, and registering a vault needs the GUI. Hence one shared vault.

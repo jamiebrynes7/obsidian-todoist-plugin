@@ -33,7 +33,7 @@ New state, no before.
 ![after](after-light/<new-state>.png)
 ```
 
-Every scenario should have a before image, since befores can be captured at any time from the base worktree. "New state, no before." is only for a state the base code cannot show at all, such as a block option that doesn't exist yet: it renders as a query error there, which is worth showing only if the error itself is relevant.
+Every scenario should have a before image, since befores can be captured at any time from the base worktree. Interactive states get theirs from a `start --base` session (see `interactions.md`). "New state, no before." is only for a state the base code cannot show at all, such as a block option that doesn't exist yet: it renders as a query error there, which is worth showing only if the error itself is relevant.
 
 ## The plannotator loop
 
