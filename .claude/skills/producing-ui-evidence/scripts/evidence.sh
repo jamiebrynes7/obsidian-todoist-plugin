@@ -7,12 +7,13 @@
 #   evidence.sh capture --current [--selector CSS] [--out DIR] NAME capture the open view (or one element) as-is
 #   evidence.sh open SCENARIO                                   open a scenario in reading view
 #   evidence.sh js FILE                                         run FILE's JavaScript in Obsidian
+#   evidence.sh close-modals                                    press Escape until no modal is open
 #   evidence.sh finish                                          restore and unlock
 #   evidence.sh status                                          show who holds the lock
 #
 # --base builds the merge-base with master (or --ref REF) from a reusable worktree at .ui-evidence/base.
-# Scenarios default to every note in test-vault/scenarios/. --out defaults to .ui-evidence/<branch>/after
-# (run --base: /before; capture always defaults to /after). Light images go to <out>-light.
+# Scenarios default to every note in test-vault/scenarios/. --out defaults to .ui-evidence/<branch>/after,
+# or /before when the session was built with --base. Light images go to <out>-light.
 set -uo pipefail
 
 MAIN=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
@@ -74,6 +75,23 @@ ensure_deps() {
   (cd "$AGENT" && npm ci --silent)
 }
 
+press_key() {
+  local type
+  for type in keyDown keyUp; do
+    o dev:cdp method=Input.dispatchKeyEvent params="{\"type\":\"$type\",\"key\":\"$1\",\"code\":\"$1\",\"windowsVirtualKeyCode\":$2}" >/dev/null
+  done
+}
+
+# A modal left open by an earlier session or step would cover every later capture.
+close_modals() {
+  local i
+  for i in 1 2 3; do
+    [ "$(js 'String(document.querySelectorAll(".modal-container").length)')" = 0 ] && return 0
+    press_key Escape 27; sleep 0.3
+  done
+  [ "$(js 'String(document.querySelectorAll(".modal-container").length)')" = 0 ] || { note "a modal is still open after pressing Escape"; return 1; }
+}
+
 build() {
   local src="$1" output
   if ! output=$(cd "$src/plugin" && VITE_OBSIDIAN_VAULT="$VAULT" npm run dev:fixtures 2>&1); then
@@ -95,6 +113,7 @@ verify_vault() {
 # requestAnimationFrame never fires and reading view never renders.
 fix_environment() {
   o plugin:reload id=todoist-sync-plugin >/dev/null || return 1
+  close_modals || return 1
   js '(require("@electron/remote").getCurrentWebContents().setBackgroundThrottling(false), "ok")' >/dev/null
   o dev:cdp method=Emulation.setEmulatedMedia params='{"features":[{"name":"prefers-reduced-motion","value":"reduce"}]}' >/dev/null
   js '(document.getElementById("ui-evidence-style") ?? document.head.appendChild(Object.assign(document.createElement("style"), { id: "ui-evidence-style", textContent: ".status-bar { display: none !important; }" })), "ok")' >/dev/null
@@ -168,7 +187,7 @@ capture_all() {
       if $CURRENT; then
         capture_current "$dir/$name.png" || failures=$((failures + 1))
       else
-        { open_scenario "$name" && capture_current "$dir/$name.png"; } || failures=$((failures + 1))
+        { close_modals && open_scenario "$name" && capture_current "$dir/$name.png"; } || failures=$((failures + 1))
       fi
     done < <(scenario_names "$@")
   done
@@ -178,6 +197,7 @@ capture_all() {
 restore() {
   local theme
   theme=$(git -C "$MAIN" show HEAD:test-vault/.obsidian/appearance.json 2>/dev/null | jq -r '.theme // "obsidian"' 2>/dev/null)
+  close_modals
   o dev:cdp method=Emulation.clearDeviceMetricsOverride >/dev/null
   o dev:cdp method=Emulation.setEmulatedMedia params='{"features":[]}' >/dev/null
   js "(app.changeTheme(\"${theme:-obsidian}\"), \"ok\")" >/dev/null
@@ -212,9 +232,14 @@ parse_args() { # sets USE_BASE, BASE_REF, OUT, NAMES
 open_session() {
   acquire_lock
   trap 'restore; release_lock' EXIT
-  ensure_deps || die "npm ci failed in $AGENT"
   local src="$AGENT"
-  if $USE_BASE; then prepare_base "$BASE_REF" || die "could not prepare base worktree at $BASE_REF"; src="$BASE"; fi
+  if $USE_BASE; then
+    echo "built=base" >> "$LOCK/owner"
+    prepare_base "$BASE_REF" || die "could not prepare base worktree at $BASE_REF"; src="$BASE"
+  else
+    echo "built=working-tree" >> "$LOCK/owner"
+    ensure_deps || die "npm ci failed in $AGENT"
+  fi
   build "$src" || die "build failed in $src"
   sync_scenarios || die "scenario sync failed"
   verify_vault || die "vault check failed"
@@ -247,16 +272,19 @@ cmd_capture() {
   if $CURRENT && [ "${#NAMES[@]}" -ne 1 ]; then die "--current captures the open view under exactly one name"; fi
   if [ -n "$SELECTOR" ] && ! $CURRENT; then die "--selector only applies with --current"; fi
   require_lock
-  capture_all "$(resolve_out after)" ${NAMES[@]+"${NAMES[@]}"}
+  # A session built with --base produces befores, so interactive states pair by name with the afters.
+  local set=after; grep -qx "built=base" "$LOCK/owner" && set=before
+  capture_all "$(resolve_out "$set")" ${NAMES[@]+"${NAMES[@]}"}
 }
 
 case "${1:-}" in
   run) shift; cmd_run "$@" ;;
   start) shift; cmd_start "$@" ;;
   capture) shift; cmd_capture "$@" ;;
-  open) shift; require_lock; open_scenario "${1:?scenario name}" ;;
+  open) shift; require_lock; close_modals && open_scenario "${1:?scenario name}" ;;
+  close-modals) require_lock; close_modals ;;
   js) shift; require_lock; js "$(cat "${1:?javascript file}")" ;;
   finish) holds_lock || die "this worktree does not hold the vault lock"; restore; release_lock; note "session closed" ;;
   status) if [ -d "$LOCK" ]; then cat "$LOCK/owner"; else echo "unlocked"; fi ;;
-  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

@@ -36,12 +36,20 @@ If you must talk to Obsidian directly, always put `vault=test-vault` *before* th
 ## Writing a scenario
 
 - Name it in kebab-case after the state it shows (`overdue-with-labels`, `grouped-by-section`).
+- Each block is a `todoist` code block of YAML options; the full set is in `docs/docs/query-blocks.md`:
+
+  ````markdown
+  ```todoist
+  name: "Today and overdue"
+  filter: "today | overdue"
+  ```
+  ````
 - Use filters from the fixture set's `filters` map. A task appears only under filters that list it, so adding tasks for one scenario doesn't disturb others. If the state needs data the starter set lacks, add tasks and a new filter to `starterSet.ts` rather than editing an existing filter.
 - Keep one state per note. Before/after images pair by note name.
 - Don't set a block to hide when empty: an empty, hidden block never settles.
 - Commit scenarios with the change that needs them.
 
-Interactive states (a completed task, an open modal, a hover) are not notes. Drive them inside an open session as described in `references/interactions.md`.
+Interactive states (a completed task, an open modal, a hover) are not notes. Drive them inside an open session, for both before and after, as described in `references/interactions.md`.
 
 ## Before/after evidence
 

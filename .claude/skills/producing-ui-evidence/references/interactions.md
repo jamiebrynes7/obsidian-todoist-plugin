@@ -1,16 +1,17 @@
 # Interactive states
 
-An interactive state is driven by JavaScript run inside Obsidian while a session holds the lock. Write each snippet to a file under `.ui-evidence/` (gitignored) and run it with `evidence.sh js FILE`.
+An interactive state is driven by JavaScript run inside Obsidian while a session holds the lock. Write each snippet to a file under `.ui-evidence/` (gitignored) with the Write tool, and run it with `evidence.sh js FILE`.
 
 - **Return a value:** make a snippet an async IIFE that returns a short status string. `js` waits for the returned promise.
-- **Throw on failure:** `js` exits non-zero when the snippet throws, which stops an `&&` chain before a wrong capture.
+- **Throw on failure:** `js` exits non-zero when the snippet throws, so check its exit status before capturing.
+- **One command per step.** Run each step below as its own Bash command. Claude Code's worktree guard refuses long compound commands and inline `obsidian … eval`, but allows short `bash <script>` calls.
 
 ```bash
 S=.claude/skills/producing-ui-evidence/scripts/evidence.sh
 bash $S start                       # lock, build, sync, fix the environment
-bash $S open today-and-overdue      # the scenario the interaction starts from
-bash $S js .ui-evidence/complete-standup.js \
-  && bash $S capture --current today-after-completing-standup
+bash $S open <scenario>             # the scenario note the interaction starts from
+bash $S js .ui-evidence/complete-task.js
+bash $S capture --current <scenario>-after-completing-task
 bash $S finish                      # always: restore and unlock
 ```
 
@@ -19,6 +20,21 @@ bash $S finish                      # always: restore and unlock
 Notes:
 - **Reading view.** Captures use reading view. The hidden editor view renders the blocks too, so prefix selectors with `.markdown-reading-view` or you will match elements twice.
 - **Writes persist until reload.** Fixture mode applies writes in memory until the plugin reloads, so a completed task stays gone until the next `start`.
+- **Modals.** `open`, `capture` of a scenario, `start` and `finish` all close any open modal first, and fail if one won't close. Within `--current` steps, close one yourself with `bash $S close-modals`.
+
+## Before images of an interactive state
+
+Repeat the same steps in a session started with `start --base`. While a base session is open, `capture` writes to `before/` and `before-light/` instead of `after/`, so the same capture name pairs the two:
+
+```bash
+bash $S start --base
+bash $S open <scenario>
+bash $S js .ui-evidence/complete-task.js
+bash $S capture --current <scenario>-after-completing-task   # → before/ and before-light/
+bash $S finish
+```
+
+If the interaction itself is new (it fails on the base code), the state has no before; say so on the acceptance page.
 
 ## Complete a task
 
@@ -50,11 +66,7 @@ Each task row is a `.todoist-task-container` holding the `.todoist-task-checkbox
 })()
 ```
 
-Capture it with `capture --current --selector ".modal-container .modal" create-task-modal`. Close it before `finish` with:
-
-```js
-(document.querySelector(".modal-container .modal-close-button")?.click(), "closed")
-```
+Capture it with `capture --current --selector ".modal-container .modal" create-task-modal`, then close it with `bash $S close-modals`.
 
 To see the other commands, run `app.commands.listCommands().filter((c) => c.id.startsWith("todoist-sync-plugin:")).map((c) => c.id)` in a `js` file.
 
