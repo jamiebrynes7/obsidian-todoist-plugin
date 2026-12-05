@@ -1,4 +1,4 @@
-import { type CalendarDate, DateFormatter, endOfWeek, today } from "@internationalized/date";
+import { type CalendarDate, DateFormatter, endOfWeek } from "@internationalized/date";
 import type React from "react";
 import {
   Button,
@@ -17,7 +17,7 @@ import {
 import type { Deadline as ApiDeadline } from "@/api/domain/task";
 import { Deadline as DataDeadline } from "@/data/deadline";
 import { t } from "@/i18n";
-import { timezone } from "@/infra/time";
+import { timezone, today } from "@/infra/time";
 import { ObsidianIcon } from "@/ui/components/obsidian-icon";
 import { Popover } from "@/ui/createTaskModal/Popover";
 
@@ -93,7 +93,7 @@ export const DeadlineSelector: React.FC<Props> = ({ selected, setSelected }) => 
                   selectDate(date);
                   close();
                 }}
-                minValue={today(timezone())}
+                minValue={today()}
               >
                 <header>
                   <Heading level={4} />
@@ -153,7 +153,7 @@ const getSuggestions = (): DateSuggestionProps[] => {
   const dateI18n = t().dates;
   const selectorI18n = t().createTaskModal.deadlineSelector;
 
-  const startOfNextWeek = endOfWeek(today(timezone()), "en-US").add({
+  const startOfNextWeek = endOfWeek(today(), "en-US").add({
     days: 1,
   });
   const suggestions = [
@@ -161,13 +161,13 @@ const getSuggestions = (): DateSuggestionProps[] => {
       id: "today",
       icon: "calendar",
       label: dateI18n.today,
-      target: today(timezone()),
+      target: today(),
     },
     {
       id: "tomorrow",
       icon: "sun",
       label: dateI18n.tomorrow,
-      target: today(timezone()).add({ days: 1 }),
+      target: today().add({ days: 1 }),
     },
     {
       id: "next-week",

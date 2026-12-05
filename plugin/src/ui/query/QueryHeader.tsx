@@ -5,6 +5,8 @@ import { Button } from "react-aria-components";
 
 import { type CommandId, fireCommand } from "@/commands";
 import { t } from "@/i18n";
+import { locale } from "@/infra/locale";
+import { timezone } from "@/infra/time";
 import { type Settings, useSettingsStore } from "@/settings";
 import { ObsidianIcon } from "@/ui/components/obsidian-icon";
 import { MarkdownEditButtonContext, PluginContext } from "@/ui/context";
@@ -46,7 +48,7 @@ export const QueryHeader: React.FC<Props> = ({
 
   const refreshedAtDisplay =
     refreshedTimestamp !== undefined
-      ? i18n.lastRefreshed(refreshedTimestamp.toLocaleString())
+      ? i18n.lastRefreshed(refreshedTimestamp.toLocaleString(locale(), { timeZone: timezone() }))
       : i18n.notRefreshed;
 
   return (

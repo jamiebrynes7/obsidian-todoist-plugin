@@ -5,7 +5,7 @@ import { type App, Notice, Plugin } from "obsidian";
 
 import { makeApiClient } from "@/api/factory";
 import { registerCommands } from "@/commands";
-import { makeFixtureApiClient } from "@/fixtures/client";
+import { makeFixtureApiClient, pinFixtureClock } from "@/fixtures/client";
 import { fixtureModeEnabled } from "@/fixtures/mode";
 import { secondsToMillis } from "@/infra/time";
 import { QueryInjector } from "@/query/injector";
@@ -26,6 +26,10 @@ export default class TodoistPlugin extends Plugin {
   }
 
   async onload() {
+    if (fixtureModeEnabled) {
+      pinFixtureClock();
+    }
+
     const queryInjector = new QueryInjector(this);
     this.registerMarkdownCodeBlockProcessor(
       "todoist",

@@ -1,21 +1,43 @@
 import {
   type CalendarDate,
   getLocalTimeZone,
+  parseAbsolute,
   now as realNow,
-  today as realToday,
+  toCalendarDate,
   type ZonedDateTime,
 } from "@internationalized/date";
 
-export const today = (): CalendarDate => {
-  return realToday(getLocalTimeZone());
+export type PinnedClock = {
+  // ISO-8601 instant.
+  instant: string;
+  // IANA timezone.
+  timezone: string;
 };
 
-export const now = (): ZonedDateTime => {
-  return realNow(getLocalTimeZone());
+let pinned: PinnedClock | undefined;
+
+export const pinClock = (clock: PinnedClock | undefined): void => {
+  pinned = clock;
 };
 
 export const timezone = (): string => {
-  return getLocalTimeZone();
+  return pinned?.timezone ?? getLocalTimeZone();
+};
+
+export const now = (): ZonedDateTime => {
+  if (pinned !== undefined) {
+    return parseAbsolute(pinned.instant, pinned.timezone);
+  }
+
+  return realNow(getLocalTimeZone());
+};
+
+export const today = (): CalendarDate => {
+  return toCalendarDate(now());
+};
+
+export const currentDate = (): Date => {
+  return now().toDate();
 };
 
 const millisInSecond = 1000;

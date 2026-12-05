@@ -33,7 +33,7 @@ export const starterFixtureSet: FixtureSet = {
       parentId: null,
       labels: [],
       priority: Priorities.P4,
-      due: null,
+      due: { isRecurring: false, date: "2026-03-04" },
       duration: null,
       deadline: null,
       childOrder: 0,

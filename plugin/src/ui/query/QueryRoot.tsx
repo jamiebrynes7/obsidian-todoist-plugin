@@ -14,7 +14,7 @@ import { QueryResponseHandler } from "@/ui/query/QueryResponseHandler";
 import { QueryWarnings } from "@/ui/query/QueryWarnings";
 import "./styles.scss";
 
-import { secondsToMillis } from "@/infra/time";
+import { currentDate, secondsToMillis } from "@/infra/time";
 
 const useSubscription = (
   plugin: TodoistPlugin,
@@ -29,7 +29,7 @@ const useSubscription = (
   useEffect(() => {
     const [unsub, refresh] = plugin.services.todoist.subscribe(query.filter, (results) => {
       callback(results);
-      setRefreshedTimestamp(new Date());
+      setRefreshedTimestamp(currentDate());
     });
     setRefresher(() => {
       return refresh;
