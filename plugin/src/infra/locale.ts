@@ -1,3 +1,9 @@
+let pinned: string | undefined;
+
+export const pinLocale = (tag: string | undefined): void => {
+  pinned = tag;
+};
+
 export const locale = (): string => {
-  return new Intl.DateTimeFormat(undefined).resolvedOptions().locale;
+  return pinned ?? new Intl.DateTimeFormat(undefined).resolvedOptions().locale;
 };
