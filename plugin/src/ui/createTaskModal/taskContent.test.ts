@@ -72,6 +72,18 @@ describe("buildTaskContent", () => {
       expected:
         "Task [Notes & Ideas.md](obsidian://open?vault=My%20Vault&file=Projects%2FNotes%20%26%20Ideas.md)",
     },
+    {
+      name: "encodes parentheses in vault name and file path",
+      content: "Task",
+      file: {
+        name: "Projekt Codes.md",
+        path: "1.1) Allgemein/Projekt (alt) Codes.md",
+        vaultName: "Vault (work)",
+      },
+      options: { appendLink: true, wrapInParens: true },
+      expected:
+        "Task ([Projekt Codes.md](obsidian://open?vault=Vault%20%28work%29&file=1.1%29%20Allgemein%2FProjekt%20%28alt%29%20Codes.md))",
+    },
   ];
 
   for (const tc of testCases) {
