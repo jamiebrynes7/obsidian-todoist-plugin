@@ -2,11 +2,10 @@ import replace from "@rollup/plugin-replace";
 import react from "@vitejs/plugin-react";
 import { loadEnv, type PluginOption } from "vite";
 import { analyzer } from "vite-bundle-analyzer";
-import { viteStaticCopy } from "vite-plugin-static-copy";
-import tsConfigPaths from "vite-tsconfig-paths";
 import { configDefaults, defineConfig } from "vitest/config";
 
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path, { resolve } from "node:path";
 
 const { version } = require("./package.json");
@@ -54,19 +53,25 @@ function bundleAnalyzerPlugin(): PluginOption {
   return undefined;
 }
 
+function copyManifestPlugin(): PluginOption {
+  return {
+    name: "copy-manifest",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "manifest.json",
+        source: readFileSync(resolve(import.meta.dirname, "../manifest.json")),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
-    tsConfigPaths(),
-    viteStaticCopy({
-      targets: [
-        {
-          src: "../manifest.json",
-          dest: "",
-        },
-      ],
-    }),
+    copyManifestPlugin(),
     replace({
+      preventAssignment: true,
       "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
       SYNC_WITH_TODOIST_BUILD_STAMP: getBuildStamp(),
       SYNC_WITH_TODOIST_FIXTURE_MODE: JSON.stringify(getFixtureMode()),
@@ -74,6 +79,7 @@ export default defineConfig({
     bundleAnalyzerPlugin(),
   ],
   resolve: {
+    tsconfigPaths: true,
     dedupe: ["react", "react-dom"],
   },
   build: {
@@ -81,7 +87,7 @@ export default defineConfig({
     // and bundle the output using our index.ts as the entrypoint.
     minify: getShouldMinify(),
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
+      entry: resolve(import.meta.dirname, "src/index.ts"),
       fileName: "main",
       formats: ["cjs"],
     },
@@ -105,7 +111,7 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     alias: {
-      obsidian: resolve(__dirname, "src/mocks/obsidian.ts"),
+      obsidian: resolve(import.meta.dirname, "src/mocks/obsidian.ts"),
     },
     setupFiles: ["./vitest-setup.ts"],
   },

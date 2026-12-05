@@ -15,7 +15,6 @@
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
-    "vite-node": "5.2.0",
-    "vite-tsconfig-paths": "*"
+    "vite-node": "6.0.0"
   }
 }
