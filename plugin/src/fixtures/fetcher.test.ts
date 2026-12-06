@@ -24,7 +24,9 @@ const makeTask = (id: string, overrides: Partial<Task> = {}): Task => ({
 
 const makeFixtures = (overrides: Partial<FixtureSet> = {}): FixtureSet => ({
   clock: { instant: "2026-03-04T09:30:00Z", timezone: "Europe/London", locale: "en-GB" },
-  user: { isPremium: true },
+  user: { id: "user-1", isPremium: true },
+  collaborators: [{ id: "user-2", fullName: "Ada", email: "ada@example.com", isDeleted: false }],
+  workspaces: [],
   projects: [
     {
       id: "project-a",
@@ -100,13 +102,35 @@ describe("FixtureFetcher", () => {
       expect(response.projects).toEqual(fixtures.projects);
       expect(response.sections).toEqual(fixtures.sections);
       expect(response.labels).toEqual(fixtures.labels);
+      expect(response.collaborators).toEqual(fixtures.collaborators);
+      expect(response.items.map((item) => item.id)).toEqual(["1", "2", "3"]);
     }
   });
 
-  it("returns the fixture user", async () => {
-    const user = await makeClient().getUser();
+  it("serves the fixture user from sync, in the clock's timezone", async () => {
+    const { user } = await makeClient().sync("*");
 
-    expect(user).toEqual({ isPremium: true });
+    expect(user).toEqual({
+      id: "user-1",
+      isPremium: true,
+      tzInfo: { timezone: "Europe/London" },
+    });
+  });
+
+  it("reports a closed task and its subtasks as checked on later syncs", async () => {
+    const client = makeClient();
+
+    await client.closeTask("1");
+    const { items } = await client.sync("*");
+
+    const checked = items.filter((item) => item.checked).map((item) => item.id);
+    const open = items.filter((item) => !item.checked).map((item) => item.id);
+    expect(checked.sort()).toEqual(["1", "3"]);
+    expect(open).toEqual(["2"]);
+  });
+
+  it("accepts any token on the token check", async () => {
+    await expect(makeClient().checkToken()).resolves.toBeUndefined();
   });
 
   it("rejects unimplemented endpoints with a 404 naming the route", async () => {

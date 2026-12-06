@@ -2,16 +2,16 @@ import type { Label, LabelId } from "@/api/domain/label";
 import type { Project, ProjectId } from "@/api/domain/project";
 import type { Section, SectionId } from "@/api/domain/section";
 import type { Task as ApiTask } from "@/api/domain/task";
-import type { RepositoryReader } from "@/data/repository";
+import type { NamedRepositoryReader } from "@/data/repository";
 import type { Task } from "@/data/task";
 
-export type DataAccessor = {
-  projects: RepositoryReader<ProjectId, Project>;
-  sections: RepositoryReader<SectionId, Section>;
-  labels: RepositoryReader<LabelId, Label>;
+export type HydrationData = {
+  projects: NamedRepositoryReader<ProjectId, Project>;
+  sections: NamedRepositoryReader<SectionId, Section>;
+  labels: NamedRepositoryReader<LabelId, Label>;
 };
 
-export function hydrate(apiTask: ApiTask, data: DataAccessor): Task {
+export function hydrate(apiTask: ApiTask, data: HydrationData): Task {
   const project = data.projects.byId(apiTask.projectId);
   const section = apiTask.sectionId
     ? (data.sections.byId(apiTask.sectionId) ?? makeUnknownSection(apiTask.sectionId))

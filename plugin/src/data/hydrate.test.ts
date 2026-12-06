@@ -3,18 +3,18 @@ import { describe, expect, it } from "vitest";
 import type { Label } from "@/api/domain/label";
 import type { Project } from "@/api/domain/project";
 import type { Section } from "@/api/domain/section";
-import { type DataAccessor, hydrate } from "@/data/hydrate";
-import { Repository } from "@/data/repository";
+import { type HydrationData, hydrate } from "@/data/hydrate";
+import { NamedRepository } from "@/data/repository";
 import { makeApiTask, makeLabel, makeProject, makeSection } from "@/factories/data";
 
 const makeDataAccessor = (opts?: {
   projects?: Project[];
   sections?: Section[];
   labels?: Label[];
-}): DataAccessor => {
-  const projects = new Repository<string, Project>();
-  const sections = new Repository<string, Section>();
-  const labels = new Repository<string, Label>();
+}): HydrationData => {
+  const projects = new NamedRepository<string, Project>();
+  const sections = new NamedRepository<string, Section>();
+  const labels = new NamedRepository<string, Label>();
   if (opts?.projects) {
     projects.applyDiff(opts.projects);
   }

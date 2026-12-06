@@ -3,8 +3,9 @@
 title: Parity check against a real account
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-05T23:04:00Z
-updated_at: 2026-12-05T23:04:00Z
+updated_at: 2026-12-06T13:06:50Z
 parent: obsidian-todoist-plugin-v4ai
 blocked_by:
     - obsidian-todoist-plugin-av6k
@@ -26,3 +27,13 @@ A one-off, maintainer-assisted comparison of REST /tasks/filter results against 
 ## Notes
 
 - Needs the maintainer's account and token; cannot run unattended.
+
+## Notes from obsidian-todoist-plugin-ms9o
+
+Also settle against real `/sync` payloads:
+- Does Todoist report collaborator removal through `collaborator_states` (per project, `state: active|deleted`) rather than `is_deleted` on the collaborator? If so, model collaborators on it.
+- Do workspaces always include `is_deleted`? (The schema now defaults it to false.)
+- Do sync items always carry `due`, `duration` and `deadline` as `null` rather than leaving them out? A missing key fails the whole sync.
+- When does an incremental request come back with `full_sync: true`?
+
+- Observed live in ms9o's test run: after closing a task (and implicitly its subtask) through REST, the next incremental sync removed both from the adapter. That confirms completions arrive in a form the removal rule handles. Whether that form is `checked: true` or something else is still unrecorded.

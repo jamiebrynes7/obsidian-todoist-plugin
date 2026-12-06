@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { Repository, type RepositoryItem } from "@/data/repository";
+import { NamedRepository, type NamedRepositoryItem, Repository } from "@/data/repository";
 
 const makeItem = (
   id: string,
   name: string,
   extra?: { isDeleted?: boolean; isArchived?: boolean },
-): RepositoryItem<string> => ({
+): NamedRepositoryItem<string> => ({
   id,
   name,
   isDeleted: false,
@@ -16,7 +16,7 @@ const makeItem = (
 describe("Repository", () => {
   describe("applyDiff", () => {
     it("should add new items", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha"), makeItem("2", "Beta")]);
 
       expect(repo.byId("1")).toEqual(makeItem("1", "Alpha"));
@@ -24,7 +24,7 @@ describe("Repository", () => {
     });
 
     it("should update existing items", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha")]);
       repo.applyDiff([makeItem("1", "Alpha Updated")]);
 
@@ -32,7 +32,7 @@ describe("Repository", () => {
     });
 
     it("should delete items marked as deleted", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha"), makeItem("2", "Beta")]);
       repo.applyDiff([makeItem("1", "Alpha", { isDeleted: true })]);
 
@@ -41,7 +41,7 @@ describe("Repository", () => {
     });
 
     it("should handle a mix of add, update, and delete in a single call", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha"), makeItem("2", "Beta")]);
       repo.applyDiff([
         makeItem("1", "Alpha", { isDeleted: true }),
@@ -55,7 +55,7 @@ describe("Repository", () => {
     });
 
     it("should not throw when deleting an item that does not exist", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha", { isDeleted: true })]);
 
       expect(repo.byId("1")).toBeUndefined();
@@ -65,14 +65,14 @@ describe("Repository", () => {
 
   describe("byId", () => {
     it("should return the item when it exists", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha")]);
 
       expect(repo.byId("1")).toEqual(makeItem("1", "Alpha"));
     });
 
     it("should return undefined when the item does not exist", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
 
       expect(repo.byId("nonexistent")).toBeUndefined();
     });
@@ -80,21 +80,21 @@ describe("Repository", () => {
 
   describe("byName", () => {
     it("should return the item when it exists", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha"), makeItem("2", "Beta")]);
 
       expect(repo.byName("Beta")).toEqual(makeItem("2", "Beta"));
     });
 
     it("should return undefined when no item matches", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha")]);
 
       expect(repo.byName("Nonexistent")).toBeUndefined();
     });
 
     it("should return the first match when multiple items share the same name", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Same"), makeItem("2", "Same")]);
 
       const found = repo.byName("Same");
@@ -105,7 +105,7 @@ describe("Repository", () => {
 
   describe("iter", () => {
     it("should return all items including archived", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha"), makeItem("2", "Beta", { isArchived: true })]);
 
       const items = [...repo.iter()];
@@ -115,7 +115,7 @@ describe("Repository", () => {
 
   describe("iterActive", () => {
     it("should filter out archived items", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([
         makeItem("1", "Alpha"),
         makeItem("2", "Beta", { isArchived: true }),
@@ -128,7 +128,7 @@ describe("Repository", () => {
     });
 
     it("should return only active items", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([
         makeItem("1", "Alpha"),
         makeItem("2", "Beta", { isArchived: true }),
@@ -143,12 +143,28 @@ describe("Repository", () => {
     });
 
     it("should treat isArchived undefined as active", () => {
-      const repo = new Repository<string, RepositoryItem<string>>();
+      const repo = new NamedRepository<string, NamedRepositoryItem<string>>();
       repo.applyDiff([makeItem("1", "Alpha"), makeItem("2", "Beta", { isArchived: undefined })]);
 
       const items = [...repo.iterActive()];
       expect(items).toHaveLength(2);
       expect(items.map((i) => i.id)).toEqual(["1", "2"]);
+    });
+  });
+
+  describe("removal rule", () => {
+    type Item = { id: string; isDeleted: boolean; checked: boolean };
+
+    it("drops items matching a custom rule as well as replacing changed ones", () => {
+      const repo = new Repository<string, Item>((item) => item.isDeleted || item.checked);
+      repo.applyDiff([
+        { id: "1", isDeleted: false, checked: false },
+        { id: "2", isDeleted: false, checked: false },
+      ]);
+
+      repo.applyDiff([{ id: "1", isDeleted: false, checked: true }]);
+
+      expect([...repo.iter()].map((item) => item.id)).toEqual(["2"]);
     });
   });
 });

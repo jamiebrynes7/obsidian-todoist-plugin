@@ -1,13 +1,20 @@
 import type { TodoistApiClient } from "@/api";
+import type { Collaborator } from "@/api/domain/collaborator";
 import type { Label, LabelId } from "@/api/domain/label";
 import type { Project, ProjectId } from "@/api/domain/project";
 import type { Section, SectionId } from "@/api/domain/section";
 import type { SyncToken } from "@/api/domain/sync";
-import type { Task as ApiTask, CreateTaskParams, TaskId } from "@/api/domain/task";
-import type { UserInfo } from "@/api/domain/user";
+import type { Task as ApiTask, CreateTaskParams, SyncItem, TaskId } from "@/api/domain/task";
+import type { UserId, UserInfo } from "@/api/domain/user";
+import type { Workspace, WorkspaceId } from "@/api/domain/workspace";
 import { mapApiError } from "@/data/errors";
-import { type DataAccessor, hydrate } from "@/data/hydrate";
-import { Repository } from "@/data/repository";
+import { type HydrationData, hydrate } from "@/data/hydrate";
+import {
+  NamedRepository,
+  type NamedRepositoryReader,
+  Repository,
+  type RepositoryReader,
+} from "@/data/repository";
 import {
   type OnSubscriptionChange,
   type Refresh,
@@ -21,6 +28,14 @@ import { Maybe } from "@/utils/maybe";
 export { QueryErrorKind } from "@/data/errors";
 export type { OnSubscriptionChange, Refresh, SubscriptionResult } from "@/data/subscriptions";
 
+export type SyncState = { kind: "unsynced" } | { kind: "synced"; user: UserInfo };
+
+export type DataAccessor = HydrationData & {
+  tasks: RepositoryReader<TaskId, SyncItem>;
+  collaborators: RepositoryReader<UserId, Collaborator>;
+  workspaces: NamedRepositoryReader<WorkspaceId, Workspace>;
+};
+
 export class TodoistAdapter {
   public actions = {
     closeTask: async (id: TaskId) => await this.closeTask(id),
@@ -29,31 +44,41 @@ export class TodoistAdapter {
   };
 
   private readonly api: Maybe<TodoistApiClient> = Maybe.Empty();
-  private readonly projects: Repository<ProjectId, Project>;
-  private readonly sections: Repository<SectionId, Section>;
-  private readonly labels: Repository<LabelId, Label>;
+  private readonly projects: NamedRepository<ProjectId, Project>;
+  private readonly sections: NamedRepository<SectionId, Section>;
+  private readonly labels: NamedRepository<LabelId, Label>;
+  private readonly workspaces: NamedRepository<WorkspaceId, Workspace>;
+  private readonly tasks: Repository<TaskId, SyncItem>;
+  private readonly collaborators: Repository<UserId, Collaborator>;
   private readonly subscriptions: SubscriptionManager<Subscription>;
 
   private readonly tasksPendingClose: TaskId[];
-  private userInfo: UserInfo | undefined;
 
-  private hasSynced = false;
+  private state: SyncState = { kind: "unsynced" };
   private syncToken: SyncToken = "*";
 
   constructor() {
-    this.projects = new Repository<ProjectId, Project>();
-    this.sections = new Repository<SectionId, Section>();
-    this.labels = new Repository<LabelId, Label>();
+    this.projects = new NamedRepository<ProjectId, Project>();
+    this.sections = new NamedRepository<SectionId, Section>();
+    this.labels = new NamedRepository<LabelId, Label>();
+    this.workspaces = new NamedRepository<WorkspaceId, Workspace>();
+    // Completed tasks can never match a filter, so they are dropped like deleted ones.
+    this.tasks = new Repository<TaskId, SyncItem>((item) => item.isDeleted || item.checked);
+    this.collaborators = new Repository<UserId, Collaborator>();
     this.subscriptions = new SubscriptionManager<Subscription>();
     this.tasksPendingClose = [];
   }
 
   public isReady(): boolean {
-    return this.api.hasValue() && this.hasSynced;
+    return this.api.hasValue() && this.state.kind === "synced";
   }
 
   public isPremium(): boolean {
-    return this.userInfo?.isPremium ?? true;
+    return this.state.kind === "synced" ? this.state.user.isPremium : true;
+  }
+
+  public syncState(): SyncState {
+    return this.state;
   }
 
   public async initialize(api: TodoistApiClient) {
@@ -66,27 +91,14 @@ export class TodoistAdapter {
       return;
     }
 
-    await Promise.all([this.syncUserInfo(), this.syncMetadata()]);
+    await this.syncAccount();
 
     for (const subscription of this.subscriptions.list()) {
       await subscription.update();
     }
-
-    this.hasSynced = true;
   }
 
-  private async syncUserInfo(): Promise<void> {
-    try {
-      if (!this.api.hasValue()) {
-        return;
-      }
-      this.userInfo = await this.api.withInner((api) => api.getUser());
-    } catch (error) {
-      console.error("Failed to fetch user info:", error);
-    }
-  }
-
-  private async syncMetadata(): Promise<void> {
+  private async syncAccount(): Promise<void> {
     try {
       if (!this.api.hasValue()) {
         return;
@@ -94,12 +106,22 @@ export class TodoistAdapter {
 
       const response = await this.api.withInner((api) => api.sync(this.syncToken));
 
+      // Without a user the account can't be marked synced, so apply nothing rather than half of it.
+      const user = response.user ?? (this.state.kind === "synced" ? this.state.user : undefined);
+      if (user === undefined) {
+        throw new Error("sync response has no user");
+      }
+
       this.projects.applyDiff(response.projects);
       this.sections.applyDiff(response.sections);
       this.labels.applyDiff(response.labels);
+      this.workspaces.applyDiff(response.workspaces);
+      this.tasks.applyDiff(response.items);
+      this.collaborators.applyDiff(response.collaborators);
       this.syncToken = response.syncToken;
+      this.state = { kind: "synced", user };
     } catch (error) {
-      console.error("Failed to sync metadata:", error);
+      console.error("Failed to sync account:", error);
     }
   }
 
@@ -108,6 +130,9 @@ export class TodoistAdapter {
       projects: this.projects,
       sections: this.sections,
       labels: this.labels,
+      tasks: this.tasks,
+      collaborators: this.collaborators,
+      workspaces: this.workspaces,
     };
   }
 

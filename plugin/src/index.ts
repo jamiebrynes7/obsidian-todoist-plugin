@@ -14,7 +14,7 @@ import { type Settings, useSettingsStore } from "@/settings";
 import { SettingsTab } from "@/ui/settings";
 
 // biome-ignore lint/style/noMagicNumbers: 600 seconds is easily recognizable as 10 minutes
-const metadataSyncIntervalMs = secondsToMillis(600);
+const accountSyncIntervalMs = secondsToMillis(600);
 
 // biome-ignore lint/style/noDefaultExport: We must use default export for Obsidian plugins
 export default class TodoistPlugin extends Plugin {
@@ -55,7 +55,7 @@ export default class TodoistPlugin extends Plugin {
     this.registerInterval(
       window.setInterval(async () => {
         await this.services.todoist.sync();
-      }, metadataSyncIntervalMs),
+      }, accountSyncIntervalMs),
     );
   }
 

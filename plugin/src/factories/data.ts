@@ -2,7 +2,8 @@ import type { DueDate } from "@/api/domain/dueDate";
 import type { Label } from "@/api/domain/label";
 import type { Project } from "@/api/domain/project";
 import type { Section } from "@/api/domain/section";
-import type { Task as ApiTask } from "@/api/domain/task";
+import type { Task as ApiTask, SyncItem } from "@/api/domain/task";
+import type { UserInfo } from "@/api/domain/user";
 import type { Task } from "@/data/task";
 
 export function makeTask(id: string, opts?: Partial<Task>): Task {
@@ -88,6 +89,24 @@ export const makeApiTask = (overrides?: Partial<ApiTask>): ApiTask => ({
   duration: null,
   deadline: null,
   childOrder: 5,
+  ...overrides,
+});
+
+export const makeSyncItem = (overrides?: Partial<SyncItem>): SyncItem => ({
+  ...makeApiTask(),
+  userId: "user-1",
+  addedByUid: "user-1",
+  assignedByUid: null,
+  responsibleUid: null,
+  checked: false,
+  isDeleted: false,
+  ...overrides,
+});
+
+export const makeUserInfo = (overrides?: Partial<UserInfo>): UserInfo => ({
+  id: "user-1",
+  isPremium: false,
+  tzInfo: { timezone: "Europe/London" },
   ...overrides,
 });
 

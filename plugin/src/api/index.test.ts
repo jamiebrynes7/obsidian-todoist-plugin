@@ -27,6 +27,17 @@ function makeTask(overrides: Record<string, unknown> = {}): Record<string, unkno
   };
 }
 
+function makeUser(): Record<string, unknown> {
+  return {
+    id: "user-1",
+    is_premium: true,
+    tz_info: { timezone: "Europe/Madrid", gmt_string: "+01:00", hours: 1, minutes: 0, is_dst: 0 },
+    start_day: 1,
+    next_week: 1,
+    date_format: 0,
+  };
+}
+
 function makePaginatedResponse(
   tasks: Record<string, unknown>[],
   nextCursor: string | null = null,
@@ -202,18 +213,13 @@ describe("TodoistApiClient", () => {
     });
   });
 
-  describe("getUser", () => {
-    it("calls /user endpoint and parses response", async () => {
+  describe("checkToken", () => {
+    it("resolves when /user accepts the token, whatever the body", async () => {
       const fetcher = makeFetcher();
-      fetcher.fetch.mockResolvedValueOnce({
-        statusCode: 200,
-        body: JSON.stringify({ is_premium: true }),
-      });
+      fetcher.fetch.mockResolvedValueOnce({ statusCode: 200, body: "{}" });
 
       const client = new TodoistApiClient("test-token", fetcher);
-      const user = await client.getUser();
-
-      expect(user.isPremium).toBe(true);
+      await expect(client.checkToken()).resolves.toBeUndefined();
 
       const call = fetcher.fetch.mock.calls[0][0];
       expect(call.method).toBe("GET");
@@ -244,7 +250,66 @@ describe("TodoistApiClient", () => {
       expect(call.method).toBe("POST");
       const { params } = parseUrl(call.url);
       expect(params.get("sync_token")).toBe("old-token");
-      expect(params.get("resource_types")).not.toBeNull();
+    });
+
+    it("requests items, user, collaborators and workspaces alongside metadata", async () => {
+      const fetcher = makeFetcher();
+      fetcher.fetch.mockResolvedValueOnce({
+        statusCode: 200,
+        body: JSON.stringify({ sync_token: "new-token" }),
+      });
+
+      await new TodoistApiClient("test-token", fetcher).sync("*");
+
+      const { params } = parseUrl(fetcher.fetch.mock.calls[0][0].url);
+      expect(JSON.parse(params.get("resource_types") ?? "[]").sort()).toEqual([
+        "collaborators",
+        "items",
+        "labels",
+        "projects",
+        "sections",
+        "user",
+        "workspaces",
+      ]);
+    });
+
+    it("parses items, the user and collaborators", async () => {
+      const fetcher = makeFetcher();
+      fetcher.fetch.mockResolvedValueOnce({
+        statusCode: 200,
+        body: JSON.stringify({
+          sync_token: "new-token",
+          items: [
+            makeTask({
+              user_id: "user-1",
+              added_by_uid: "user-1",
+              assigned_by_uid: null,
+              responsible_uid: "user-2",
+              checked: false,
+              is_deleted: false,
+            }),
+          ],
+          user: makeUser(),
+          collaborators: [{ id: "user-2", full_name: "Ada", email: "ada@example.com" }],
+          workspaces: [{ id: "ws-1", name: "Team", is_deleted: false }],
+        }),
+      });
+
+      const result = await new TodoistApiClient("test-token", fetcher).sync("*");
+
+      expect(result.items[0]).toMatchObject({
+        id: "123",
+        responsibleUid: "user-2",
+        checked: false,
+      });
+      expect(result.user?.tzInfo.timezone).toBe("Europe/Madrid");
+      expect(result.collaborators[0]).toEqual({
+        id: "user-2",
+        fullName: "Ada",
+        email: "ada@example.com",
+        isDeleted: false,
+      });
+      expect(result.workspaces[0].name).toBe("Team");
     });
   });
 

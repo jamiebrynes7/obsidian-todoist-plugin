@@ -1,6 +1,6 @@
 # Plugin CLAUDE.md
 
-Last verified: 2026-12-05
+Last verified: 2026-12-06
 
 ## Commands
 
@@ -18,7 +18,7 @@ All commands run from this `plugin/` directory:
 ## Project Structure
 
 - `src/index.ts` - Plugin entry point; initializes services, registers commands
-- `src/api/` - Todoist REST API client and domain models
+- `src/api/` - Todoist API client (REST, plus the Sync API for account data) and domain models
 - `src/data/` - Repository pattern for caching API data with sync
 - `src/query/` - Custom query language parser and `todoist` code block renderer
 - `src/ui/` - React components (React 19 + React Aria Components + Framer Motion)
