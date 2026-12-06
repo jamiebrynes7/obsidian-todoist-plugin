@@ -226,6 +226,17 @@ export type Translations = {
       openTaskInBrowserLabel: string;
     };
     failedCloseMessage: string;
+    filterError: {
+      expectedTerm: string;
+      unclosedParenthesis: string;
+      unexpectedCloseParenthesis: string;
+      expectedOperator: string;
+      commaList: string;
+      danglingEscape: string;
+      unknownTerm: (term: string) => string;
+      expectedName: (sigil: string) => string;
+      expectedSearchWords: string;
+    };
     header: {
       errorPostfix: string;
       refreshTooltip: {

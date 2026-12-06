@@ -250,6 +250,17 @@ export const en: Translations = {
       openTaskInBrowserLabel: "Open task in Todoist (web)",
     },
     failedCloseMessage: "Failed to close task",
+    filterError: {
+      expectedTerm: "expected a filter term",
+      unclosedParenthesis: "unclosed parenthesis",
+      unexpectedCloseParenthesis: "unexpected closing parenthesis",
+      expectedOperator: "expected '&' or '|'",
+      commaList: "comma-separated filter lists are not supported",
+      danglingEscape: "expected a character after '\\'",
+      unknownTerm: (term: string) => `unknown filter term '${term}'`,
+      expectedName: (sigil: string) => `expected a name after '${sigil}'`,
+      expectedSearchWords: "expected words after 'search:'",
+    },
     header: {
       errorPostfix: "(Error)",
       refreshTooltip: {

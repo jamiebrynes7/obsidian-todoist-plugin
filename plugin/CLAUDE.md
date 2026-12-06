@@ -21,6 +21,7 @@ All commands run from this `plugin/` directory:
 - `src/api/` - Todoist API client (REST, plus the Sync API for account data) and domain models
 - `src/data/` - Repository pattern for caching API data with sync
 - `src/query/` - Custom query language parser and `todoist` code block renderer
+- `src/filter/` - Todoist filter language: `parseFilter` (text → AST or positioned error) and `evaluate` (AST × synced item → match). Pure; no Obsidian or API client dependencies
 - `src/ui/` - React components (React 19 + React Aria Components + Framer Motion)
 - `src/services/` - Business logic (token management, modal orchestration)
 - `src/commands/` - Obsidian command definitions
