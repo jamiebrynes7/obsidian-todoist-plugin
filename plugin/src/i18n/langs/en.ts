@@ -260,6 +260,8 @@ export const en: Translations = {
       unknownTerm: (term: string) => `unknown filter term '${term}'`,
       expectedName: (sigil: string) => `expected a name after '${sigil}'`,
       expectedSearchWords: "expected words after 'search:'",
+      expectedDate: (prefix: string) => `expected a date after '${prefix}'`,
+      unsupportedDatePhrase: (phrase: string) => `unsupported date phrase '${phrase}'`,
     },
     header: {
       errorPostfix: "(Error)",

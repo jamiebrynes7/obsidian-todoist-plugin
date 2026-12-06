@@ -107,6 +107,8 @@ export const makeUserInfo = (overrides?: Partial<UserInfo>): UserInfo => ({
   id: "user-1",
   isPremium: false,
   tzInfo: { timezone: "Europe/London" },
+  nextWeek: 1,
+  dateFormat: "dmy",
   ...overrides,
 });
 

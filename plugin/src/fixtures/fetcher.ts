@@ -2,7 +2,7 @@ import camelize from "camelize-ts";
 import snakify from "snakify-ts";
 import { z } from "zod";
 
-import type { SyncResponse } from "@/api/domain/sync";
+import type { syncResponseSchema } from "@/api/domain/sync";
 import { createTaskParamsSchema, type SyncItem, type Task, type TaskId } from "@/api/domain/task";
 import {
   type RequestParams,
@@ -65,7 +65,8 @@ export class FixtureFetcher implements WebFetcher {
 
   // Every sync is a full one, except that closed tasks are reported as checked so clients holding
   // an earlier response drop them.
-  private sync(): SyncResponse {
+  // The wire shape: it is serialized and then parsed by the client, like a real response.
+  private sync(): z.input<typeof syncResponseSchema> {
     const toItem = (task: Task, checked: boolean): SyncItem => ({
       ...task,
       userId: this.fixtures.user.id,

@@ -1,25 +1,47 @@
+import type { ZonedDateTime } from "@internationalized/date";
+
 import type { Project, ProjectId } from "@/api/domain/project";
 import type { Section, SectionId } from "@/api/domain/section";
 import type { SyncItem } from "@/api/domain/task";
+import type { UserInfo } from "@/api/domain/user";
 import type { RepositoryReader } from "@/data/repository";
 import type { FilterAst, Term } from "@/filter/ast";
+import { type DateResolver, makeDateResolver } from "@/filter/datePoint";
+import { evaluateDateTerm } from "@/filter/dateTerms";
 import { matchesName, type NamePattern } from "@/filter/namePattern";
 
 export type EvaluationContext = {
   projects: RepositoryReader<ProjectId, Project>;
   sections: RepositoryReader<SectionId, Section>;
+  // Date terms are evaluated in this instant's timezone: the machine's, via the
+  // injectable clock, so filtering agrees with how dates are rendered.
+  now: ZonedDateTime;
+  user: UserInfo;
 };
 
-export function evaluate(ast: FilterAst, task: SyncItem, ctx: EvaluationContext): boolean {
+// The tasks that match, in their original order. Date phrases are resolved once
+// for the whole batch, against one `now`, so a pass can't straddle midnight.
+export function filterTasks(
+  ast: FilterAst,
+  tasks: Iterable<SyncItem>,
+  ctx: EvaluationContext,
+): SyncItem[] {
+  const pass: Pass = { ctx, dates: makeDateResolver(ctx) };
+  return [...tasks].filter((task) => matches(ast, task, pass));
+}
+
+type Pass = { ctx: EvaluationContext; dates: DateResolver };
+
+function matches(ast: FilterAst, task: SyncItem, pass: Pass): boolean {
   switch (ast.kind) {
     case "or":
-      return evaluate(ast.left, task, ctx) || evaluate(ast.right, task, ctx);
+      return matches(ast.left, task, pass) || matches(ast.right, task, pass);
     case "and":
-      return evaluate(ast.left, task, ctx) && evaluate(ast.right, task, ctx);
+      return matches(ast.left, task, pass) && matches(ast.right, task, pass);
     case "not":
-      return !evaluate(ast.operand, task, ctx);
+      return !matches(ast.operand, task, pass);
     case "term":
-      return evaluateTerm(ast.term, task, ctx);
+      return evaluateTerm(ast.term, task, pass);
     default: {
       const _: never = ast;
       throw new Error("unknown filter node");
@@ -27,7 +49,7 @@ export function evaluate(ast: FilterAst, task: SyncItem, ctx: EvaluationContext)
   }
 }
 
-function evaluateTerm(term: Term, task: SyncItem, ctx: EvaluationContext): boolean {
+function evaluateTerm(term: Term, task: SyncItem, { ctx, dates }: Pass): boolean {
   switch (term.kind) {
     case "priority":
       return task.priority === term.priority;
@@ -59,6 +81,14 @@ function evaluateTerm(term: Term, task: SyncItem, ctx: EvaluationContext): boole
       return true;
     case "uncompletable":
       return task.content.startsWith("* ");
+    case "dateCompare":
+    case "dayWindow":
+    case "overdue":
+    case "noDate":
+    case "noTime":
+    case "recurring":
+    case "noDeadline":
+      return evaluateDateTerm(term, task, dates);
     default: {
       const _: never = term;
       throw new Error("unknown filter term");

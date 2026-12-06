@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T23:04:00Z
-updated_at: 2026-12-06T16:53:34Z
+updated_at: 2026-12-06T17:32:51Z
 parent: obsidian-todoist-plugin-v4ai
 blocked_by:
     - obsidian-todoist-plugin-av6k
@@ -47,3 +47,15 @@ The filter core (qdp5) chose these without upstream confirmation; check them aga
 - Escaped characters in keyword or `search:` terms are rejected as unknown terms (e.g. `search: a\ b`).
 - `search:` matches task content only, not the description.
 - `!/*` matches a task whose section id isn't in the synced sections.
+
+## Behaviours to pin from av6k
+
+Run the check with the machine's timezone set to the Todoist account's: the plugin evaluates dates in the machine's timezone (spec Timezone decision), Todoist in the account's.
+
+Chosen without upstream confirmation:
+- `N days` / `next N days` = today through today+N−1, excluding overdue; `-N days` = the past N days up to and including today.
+- A weekday name = its next occurrence, today included; `next week` = the next occurrence of the Next week day, never today.
+- `before:`/`after:` exclude the boundary; day phrases compare by calendar day, phrases with a time by minute; an all-day date against a time counts as the start of its day.
+- A bare date phrase (`tomorrow`, `Jan 3`) means `date: <phrase>`; year-less dates use the current year; numeric dates follow the account's date format.
+- `no time` = has a date without a time (recurring tasks included).
+- `first day`: unsupported until this check shows its meaning.

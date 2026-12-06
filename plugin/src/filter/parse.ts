@@ -1,5 +1,6 @@
 import { Priorities } from "@/api/domain/task";
-import type { FilterAst, Term } from "@/filter/ast";
+import type { DateComparison, DateField, FilterAst, Term } from "@/filter/ast";
+import { DatePhraseError, type PhraseToken, parseDatePhrase } from "@/filter/datePhrase";
 import { makeNamePattern, type NameChar, type NamePattern } from "@/filter/namePattern";
 import { t } from "@/i18n";
 
@@ -46,10 +47,63 @@ const keywordTerms: ReadonlyMap<string, Term> = new Map(
     subtask: { kind: "subtask" },
     "view all": { kind: "viewAll" },
     uncompletable: { kind: "uncompletable" },
+    overdue: { kind: "overdue" },
+    "over due": { kind: "overdue" },
+    od: { kind: "overdue" },
+    "no date": { kind: "noDate" },
+    "no time": { kind: "noTime" },
+    recurring: { kind: "recurring" },
+    "no deadline": { kind: "noDeadline" },
   }),
 );
 
-const searchPrefix = "search:";
+// Receives the characters after the prefix; `end` is the offset just past the term.
+type PrefixHandler = {
+  prefix: string;
+  parse: (rest: TermChar[], start: number, end: number) => Term;
+};
+
+const datePrefixHandler = (
+  prefix: string,
+  field: DateField,
+  comparison: DateComparison,
+): PrefixHandler => ({
+  prefix,
+  parse: (rest, start, end) => {
+    const tokens = phraseTokens(rest);
+    if (tokens.length === 0) {
+      throw new FilterSyntaxError(i18n().expectedDate(prefix), start);
+    }
+    return {
+      kind: "dateCompare",
+      field,
+      comparison,
+      phrase: parsePhraseOrThrow(rest, tokens, end),
+    };
+  },
+});
+
+const dateFields: DateField[] = ["date", "due", "deadline", "created"];
+
+const searchHandler: PrefixHandler = {
+  prefix: "search:",
+  parse: (rest, start) => {
+    const words = phraseTokens(rest).map((token) => token.text);
+    if (words.length === 0) {
+      throw new FilterSyntaxError(i18n().expectedSearchWords, start);
+    }
+    return { kind: "search", words };
+  },
+};
+
+const prefixHandlers: PrefixHandler[] = [
+  searchHandler,
+  ...dateFields.flatMap((field) => [
+    datePrefixHandler(`${field}:`, field, "on"),
+    datePrefixHandler(`${field} before:`, field, "before"),
+    datePrefixHandler(`${field} after:`, field, "after"),
+  ]),
+];
 
 // Precedence, loosest first: `|`, `&`, `!`.
 class Parser {
@@ -187,24 +241,109 @@ function classifyTerm(chars: TermChar[], start: number): Term {
   if (chars.some((c) => c.escaped)) {
     throw new FilterSyntaxError(i18n().unknownTerm(raw), start);
   }
-  const normalized = raw.toLowerCase().replace(/\s+/g, " ");
 
-  if (normalized.startsWith(searchPrefix)) {
-    const words = normalized
-      .slice(searchPrefix.length)
-      .split(" ")
-      .filter((w) => w !== "");
-    if (words.length === 0) {
-      throw new FilterSyntaxError(i18n().expectedSearchWords, start);
+  const end = chars[chars.length - 1].offset + 1;
+  for (const handler of prefixHandlers) {
+    const restIndex = matchPrefix(chars, handler.prefix);
+    if (restIndex !== -1) {
+      return handler.parse(chars.slice(restIndex), start, end);
     }
-    return { kind: "search", words };
   }
 
+  const normalized = raw.toLowerCase().replace(/\s+/g, " ");
   const keyword = keywordTerms.get(normalized);
-  if (keyword === undefined) {
-    throw new FilterSyntaxError(i18n().unknownTerm(raw), start);
+  if (keyword !== undefined) {
+    return { ...keyword };
   }
-  return { ...keyword };
+
+  const window = dayWindow(normalized);
+  if (window !== undefined) {
+    return window;
+  }
+
+  // A bare date phrase (`tomorrow`, `Jan 3`) means `date: <phrase>`. Anything
+  // else is reported as an unknown term: a typo is likelier than a bad date.
+  try {
+    return {
+      kind: "dateCompare",
+      field: "date",
+      comparison: "on",
+      phrase: parseDatePhrase(phraseTokens(chars), end),
+    };
+  } catch (error: unknown) {
+    if (error instanceof DatePhraseError) {
+      throw new FilterSyntaxError(i18n().unknownTerm(raw), start);
+    }
+    throw error;
+  }
+}
+
+// `N days` and `next N days` start today; `-N days` ends today.
+function dayWindow(normalized: string): Term | undefined {
+  const ahead = /^(?:next )?([1-9]\d{0,3}) days?$/.exec(normalized);
+  if (ahead !== null) {
+    return { kind: "dayWindow", from: 0, to: Number(ahead[1]) - 1 };
+  }
+  const behind = /^-([1-9]\d{0,3}) days?$/.exec(normalized);
+  if (behind !== null) {
+    return { kind: "dayWindow", from: 1 - Number(behind[1]), to: 0 };
+  }
+  return undefined;
+}
+
+// Returns the index just past the prefix, or -1. A space in the prefix matches
+// any run of whitespace; letters match case-insensitively.
+function matchPrefix(chars: TermChar[], prefix: string): number {
+  let index = 0;
+  for (const expected of prefix) {
+    if (expected === " ") {
+      const runStart = index;
+      while (index < chars.length && /\s/.test(chars[index].value)) {
+        index++;
+      }
+      if (index === runStart) {
+        return -1;
+      }
+      continue;
+    }
+    if (chars[index]?.value.toLowerCase() !== expected) {
+      return -1;
+    }
+    index++;
+  }
+  return index;
+}
+
+function phraseTokens(chars: TermChar[]): PhraseToken[] {
+  const tokens: PhraseToken[] = [];
+  let current: PhraseToken | undefined;
+  for (const c of chars) {
+    if (/\s/.test(c.value)) {
+      current = undefined;
+      continue;
+    }
+    if (current === undefined) {
+      current = { text: "", offset: c.offset };
+      tokens.push(current);
+    }
+    current.text += c.value.toLowerCase();
+  }
+  return tokens;
+}
+
+function parsePhraseOrThrow(rest: TermChar[], tokens: PhraseToken[], end: number) {
+  try {
+    return parseDatePhrase(tokens, end);
+  } catch (error: unknown) {
+    if (error instanceof DatePhraseError) {
+      const phrase = rest
+        .map((c) => c.value)
+        .join("")
+        .trim();
+      throw new FilterSyntaxError(i18n().unsupportedDatePhrase(phrase), error.offset);
+    }
+    throw error;
+  }
 }
 
 function namePattern(chars: TermChar[], from: number, start: number): NamePattern {

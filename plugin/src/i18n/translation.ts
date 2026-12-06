@@ -236,6 +236,8 @@ export type Translations = {
       unknownTerm: (term: string) => string;
       expectedName: (sigil: string) => string;
       expectedSearchWords: string;
+      expectedDate: (prefix: string) => string;
+      unsupportedDatePhrase: (phrase: string) => string;
     };
     header: {
       errorPostfix: string;

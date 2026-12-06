@@ -1,11 +1,12 @@
+import { parseAbsolute } from "@internationalized/date";
 import { describe, expect, it } from "vitest";
 
 import type { Project, ProjectId } from "@/api/domain/project";
 import type { Section, SectionId } from "@/api/domain/section";
 import { Priorities, type SyncItem } from "@/api/domain/task";
 import { Repository } from "@/data/repository";
-import { makeProject, makeSection, makeSyncItem } from "@/factories/data";
-import { type EvaluationContext, evaluate } from "@/filter/evaluate";
+import { makeProject, makeSection, makeSyncItem, makeUserInfo } from "@/factories/data";
+import { type EvaluationContext, filterTasks } from "@/filter/evaluate";
 import { parseFilter } from "@/filter/parse";
 
 const makeContext = (projects: Project[], sections: Section[]): EvaluationContext => {
@@ -13,7 +14,12 @@ const makeContext = (projects: Project[], sections: Section[]): EvaluationContex
   projectRepo.applyDiff(projects);
   const sectionRepo = new Repository<SectionId, Section>();
   sectionRepo.applyDiff(sections);
-  return { projects: projectRepo, sections: sectionRepo };
+  return {
+    projects: projectRepo,
+    sections: sectionRepo,
+    now: parseAbsolute("2026-12-06T12:00:00Z", "Europe/London"),
+    user: makeUserInfo(),
+  };
 };
 
 const ctx = makeContext(
@@ -35,8 +41,24 @@ const matches = (filter: string, task: SyncItem, context: EvaluationContext = ct
   if ("error" in result) {
     throw new Error(`unexpected parse error: ${result.error.message}`);
   }
-  return evaluate(result.ast, task, context);
+  return filterTasks(result.ast, [task], context).length === 1;
 };
+
+describe("filterTasks", () => {
+  it("returns the matching tasks in their original order", () => {
+    const tasks = [
+      makeSyncItem({ id: "a", priority: Priorities.P1 }),
+      makeSyncItem({ id: "b", priority: Priorities.P2 }),
+      makeSyncItem({ id: "c", priority: Priorities.P1 }),
+    ];
+    const result = parseFilter("p1");
+    if ("error" in result) {
+      throw new Error(result.error.message);
+    }
+    expect(filterTasks(result.ast, tasks, ctx).map((task) => task.id)).toEqual(["a", "c"]);
+    expect(filterTasks(result.ast, [], ctx)).toEqual([]);
+  });
+});
 
 describe("evaluate operators", () => {
   const task = makeSyncItem({ priority: Priorities.P1, projectId: "work" });
