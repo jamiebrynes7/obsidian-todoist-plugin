@@ -65,12 +65,19 @@ export const createTaskParamsSchema = z.object({
 });
 export type CreateTaskParams = z.infer<typeof createTaskParamsSchema>;
 
-export const syncItemSchema = taskSchema.extend({
-  userId: userIdSchema,
-  addedByUid: userIdSchema.nullable(),
-  assignedByUid: userIdSchema.nullable(),
-  responsibleUid: userIdSchema.nullable(),
-  checked: z.boolean(),
-  isDeleted: z.boolean(),
-});
+// Todoist writes "" as well as null for "no user".
+const optionalUidSchema = userIdSchema.nullable().transform((uid) => (uid === "" ? null : uid));
+
+export const syncItemSchema = taskSchema
+  .extend({
+    userId: userIdSchema,
+    addedByUid: optionalUidSchema,
+    assignedByUid: optionalUidSchema,
+    responsibleUid: optionalUidSchema,
+    checked: z.boolean(),
+    isDeleted: z.boolean(),
+  })
+  // Todoist fills in an assigner even for unassigned tasks; it only means
+  // something while the task has an assignee.
+  .transform((item) => (item.responsibleUid === null ? { ...item, assignedByUid: null } : item));
 export type SyncItem = z.infer<typeof syncItemSchema>;

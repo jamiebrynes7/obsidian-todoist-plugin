@@ -16,6 +16,8 @@ const defaultNow = "2026-12-06T15:30:00Z";
 const makeContext = (instant = defaultNow, user: Partial<UserInfo> = {}): EvaluationContext => ({
   projects: new Repository(),
   sections: new Repository(),
+  collaborators: new Repository(),
+  workspaces: new Repository(),
   now: parseAbsolute(instant, timezone),
   user: makeUserInfo({ tzInfo: { timezone }, ...user }),
 });

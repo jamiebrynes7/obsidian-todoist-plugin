@@ -24,6 +24,8 @@ describe("TaskMetadata", () => {
           color: "grey",
           isDeleted: false,
           isArchived: false,
+          shared: false,
+          workspaceId: null,
         },
       });
 
@@ -43,6 +45,8 @@ describe("TaskMetadata", () => {
           color: "grey",
           isDeleted: false,
           isArchived: false,
+          shared: false,
+          workspaceId: null,
         },
         section: makeSection("s1", { name: "Backend" }),
       });
@@ -63,6 +67,8 @@ describe("TaskMetadata", () => {
           color: "berry_red",
           isDeleted: false,
           isArchived: false,
+          shared: false,
+          workspaceId: null,
         },
       });
 

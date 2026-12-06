@@ -1,5 +1,5 @@
 import { Priorities } from "@/api/domain/task";
-import type { DateComparison, DateField, FilterAst, Term } from "@/filter/ast";
+import type { DateComparison, DateField, FilterAst, PersonRef, Term } from "@/filter/ast";
 import { DatePhraseError, type PhraseToken, parseDatePhrase } from "@/filter/datePhrase";
 import { makeNamePattern, type NameChar, type NamePattern } from "@/filter/namePattern";
 import { t } from "@/i18n";
@@ -54,13 +54,21 @@ const keywordTerms: ReadonlyMap<string, Term> = new Map(
     "no time": { kind: "noTime" },
     recurring: { kind: "recurring" },
     "no deadline": { kind: "noDeadline" },
+    assigned: { kind: "assigned" },
+    shared: { kind: "shared" },
   }),
 );
 
-// Receives the characters after the prefix; `end` is the offset just past the term.
+// The offsets bounding the whole term.
+type TermSpan = { start: number; end: number };
+
+// Receives the characters after the prefix. Escapes only mean something in
+// names, so only a `name` argument may contain them; a `name` argument arrives
+// trimmed and non-empty.
 type PrefixHandler = {
   prefix: string;
-  parse: (rest: TermChar[], start: number, end: number) => Term;
+  argument: "name" | "text";
+  parse: (rest: TermChar[], term: TermSpan) => Term;
 };
 
 const datePrefixHandler = (
@@ -69,16 +77,17 @@ const datePrefixHandler = (
   comparison: DateComparison,
 ): PrefixHandler => ({
   prefix,
-  parse: (rest, start, end) => {
+  argument: "text",
+  parse: (rest, term) => {
     const tokens = phraseTokens(rest);
     if (tokens.length === 0) {
-      throw new FilterSyntaxError(i18n().expectedDate(prefix), start);
+      throw new FilterSyntaxError(i18n().expectedDate(prefix), term.start);
     }
     return {
       kind: "dateCompare",
       field,
       comparison,
-      phrase: parsePhraseOrThrow(rest, tokens, end),
+      phrase: parsePhraseOrThrow(rest, tokens, term.end),
     };
   },
 });
@@ -87,17 +96,77 @@ const dateFields: DateField[] = ["date", "due", "deadline", "created"];
 
 const searchHandler: PrefixHandler = {
   prefix: "search:",
-  parse: (rest, start) => {
+  argument: "text",
+  parse: (rest, term) => {
     const words = phraseTokens(rest).map((token) => token.text);
     if (words.length === 0) {
-      throw new FilterSyntaxError(i18n().expectedSearchWords, start);
+      throw new FilterSyntaxError(i18n().expectedSearchWords, term.start);
     }
     return { kind: "search", words };
   },
 };
 
+const assignedToHandler: PrefixHandler = {
+  prefix: "assigned to:",
+  argument: "name",
+  parse: (rest) => {
+    return {
+      kind: "assignedTo",
+      who: keywordOf(rest) === "others" ? { kind: "others" } : personRef(rest),
+    };
+  },
+};
+
+const assignedByHandler: PrefixHandler = {
+  prefix: "assigned by:",
+  argument: "name",
+  parse: (rest) => ({
+    kind: "assignedBy",
+    who: personRef(rest),
+  }),
+};
+
+const addedByHandler: PrefixHandler = {
+  prefix: "added by:",
+  argument: "name",
+  parse: (rest) => ({
+    kind: "addedBy",
+    who: personRef(rest),
+  }),
+};
+
+function personRef(argument: TermChar[]): PersonRef {
+  return keywordOf(argument) === "me"
+    ? { kind: "me" }
+    : { kind: "named", name: makeNamePattern(argument) };
+}
+
+// An escaped character means the user wrote a name, never a keyword.
+function keywordOf(chars: TermChar[]): string | undefined {
+  if (chars.some((c) => c.escaped)) {
+    return undefined;
+  }
+  return chars
+    .map((c) => c.value)
+    .join("")
+    .toLowerCase();
+}
+
+const workspaceHandler: PrefixHandler = {
+  prefix: "workspace:",
+  argument: "name",
+  parse: (rest) => ({
+    kind: "workspace",
+    name: makeNamePattern(rest),
+  }),
+};
+
 const prefixHandlers: PrefixHandler[] = [
   searchHandler,
+  workspaceHandler,
+  assignedToHandler,
+  assignedByHandler,
+  addedByHandler,
   ...dateFields.flatMap((field) => [
     datePrefixHandler(`${field}:`, field, "on"),
     datePrefixHandler(`${field} before:`, field, "before"),
@@ -238,16 +307,28 @@ function classifyTerm(chars: TermChar[], start: number): Term {
   }
 
   const raw = chars.map((c) => c.value).join("");
-  if (chars.some((c) => c.escaped)) {
-    throw new FilterSyntaxError(i18n().unknownTerm(raw), start);
-  }
-
   const end = chars[chars.length - 1].offset + 1;
   for (const handler of prefixHandlers) {
     const restIndex = matchPrefix(chars, handler.prefix);
-    if (restIndex !== -1) {
-      return handler.parse(chars.slice(restIndex), start, end);
+    if (restIndex === -1) {
+      continue;
     }
+    const rest = chars.slice(restIndex);
+    if (handler.argument === "text") {
+      if (rest.some((c) => c.escaped)) {
+        throw new FilterSyntaxError(i18n().unknownTerm(raw), start);
+      }
+      return handler.parse(rest, { start, end });
+    }
+    const first = rest.findIndex((c) => !isUnescapedWhitespace(c));
+    if (first === -1) {
+      throw new FilterSyntaxError(i18n().expectedName(handler.prefix), start);
+    }
+    return handler.parse(rest.slice(first), { start, end });
+  }
+
+  if (chars.some((c) => c.escaped)) {
+    throw new FilterSyntaxError(i18n().unknownTerm(raw), start);
   }
 
   const normalized = raw.toLowerCase().replace(/\s+/g, " ");
@@ -292,13 +373,14 @@ function dayWindow(normalized: string): Term | undefined {
 }
 
 // Returns the index just past the prefix, or -1. A space in the prefix matches
-// any run of whitespace; letters match case-insensitively.
+// any run of whitespace; letters match case-insensitively; escaped characters
+// never match, so `date\: x` isn't a date term.
 function matchPrefix(chars: TermChar[], prefix: string): number {
   let index = 0;
   for (const expected of prefix) {
     if (expected === " ") {
       const runStart = index;
-      while (index < chars.length && /\s/.test(chars[index].value)) {
+      while (index < chars.length && isUnescapedWhitespace(chars[index])) {
         index++;
       }
       if (index === runStart) {
@@ -306,7 +388,8 @@ function matchPrefix(chars: TermChar[], prefix: string): number {
       }
       continue;
     }
-    if (chars[index]?.value.toLowerCase() !== expected) {
+    const c = chars[index];
+    if (c === undefined || c.escaped || c.value.toLowerCase() !== expected) {
       return -1;
     }
     index++;

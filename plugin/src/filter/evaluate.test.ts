@@ -17,6 +17,8 @@ const makeContext = (projects: Project[], sections: Section[]): EvaluationContex
   return {
     projects: projectRepo,
     sections: sectionRepo,
+    collaborators: new Repository(),
+    workspaces: new Repository(),
     now: parseAbsolute("2026-12-06T12:00:00Z", "Europe/London"),
     user: makeUserInfo(),
   };

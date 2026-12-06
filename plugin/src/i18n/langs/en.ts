@@ -258,7 +258,7 @@ export const en: Translations = {
       commaList: "comma-separated filter lists are not supported",
       danglingEscape: "expected a character after '\\'",
       unknownTerm: (term: string) => `unknown filter term '${term}'`,
-      expectedName: (sigil: string) => `expected a name after '${sigil}'`,
+      expectedName: (prefix: string) => `expected a name after '${prefix}'`,
       expectedSearchWords: "expected words after 'search:'",
       expectedDate: (prefix: string) => `expected a date after '${prefix}'`,
       unsupportedDatePhrase: (phrase: string) => `unsupported date phrase '${phrase}'`,

@@ -16,13 +16,10 @@ export const userInfoSchema = z.object({
     // An IANA name, or a fixed offset such as "GMT +10:00".
     timezone: z.string(),
   }),
-  // These only tune date filters, so a missing or unexpected value falls back to
-  // a default rather than failing the whole sync.
-  nextWeek: weekdaySchema.default(isoMonday).catch(isoMonday),
+  nextWeek: weekdaySchema.default(isoMonday),
   dateFormat: z
     .union([z.literal(0), z.literal(1)])
     .default(0)
-    .catch(0)
     .transform((format) => (format === 0 ? "dmy" : "mdy")),
 });
 

@@ -183,6 +183,8 @@ describe("date phrase errors", () => {
     { text: "date: constructor", message: unsupported("constructor"), position: 6 },
     { text: "tody", message: "unknown filter term 'tody'", position: 0 },
     { text: "date\\: today", message: "unknown filter term 'date: today'", position: 0 },
+    { text: "due: to\\morrow", message: "unknown filter term 'due: tomorrow'", position: 0 },
+    { text: "search: a\\&b", message: "unknown filter term 'search: a&b'", position: 0 },
   ])("rejects '$text' at $position", ({ text, message, position }) => {
     expect(parseFilter(text)).toEqual({ error: { message, position } });
   });
