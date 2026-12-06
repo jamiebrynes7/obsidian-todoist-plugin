@@ -1,10 +1,14 @@
+import type { z } from "zod";
+
 import type { Collaborator } from "@/api/domain/collaborator";
 import type { Label } from "@/api/domain/label";
 import type { Project } from "@/api/domain/project";
 import type { Section } from "@/api/domain/section";
 import type { Task, TaskId } from "@/api/domain/task";
-import type { UserInfo } from "@/api/domain/user";
+import type { userInfoSchema } from "@/api/domain/user";
 import type { Workspace } from "@/api/domain/workspace";
+
+type WireUser = z.input<typeof userInfoSchema>;
 
 export type FixtureClock = {
   // ISO-8601 instant, e.g. "2026-03-04T09:30:00Z".
@@ -18,7 +22,7 @@ export type FixtureClock = {
 export type FixtureSet = {
   clock: FixtureClock;
   // The served user's timezone is the clock's, so the two cannot disagree.
-  user: Omit<UserInfo, "tzInfo">;
+  user: Pick<WireUser, "id" | "isPremium"> & Partial<Pick<WireUser, "nextWeek" | "dateFormat">>;
   collaborators: Collaborator[];
   workspaces: Workspace[];
   projects: Project[];

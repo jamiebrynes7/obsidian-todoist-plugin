@@ -31,7 +31,7 @@ The cost is that Todoist no longer evaluates filters for us. The plugin must imp
 | Keyword language | English only. REST `/tasks/filter` takes an optional `lang` param defaulting to English, and the plugin has never sent it, so every existing query block is already English. |
 | Parser | Hand-written: tokenizer → recursive-descent parser → AST → evaluator. No new dependency. |
 | Date phrases | A hand-written phrase parser covering the forms Todoist documents. Unsupported phrases are parse errors. |
-| Timezone | Dates are evaluated in the Todoist user's timezone (`user.tz_info.timezone` from sync), not the machine's. "Now" still comes from the injectable clock (`src/infra/time.ts`), so fixture mode stays frozen. |
+| Timezone | Dates are evaluated in the machine's timezone, the one "now" comes from via the injectable clock (`src/infra/time.ts`), so fixture mode stays frozen and filtering agrees with how dates are rendered. This diverges from Todoist, which evaluates in the account timezone, only when the two differ; the parity check runs with them equal. (Revised 2026-12-06, av6k: originally the Todoist user's timezone.) |
 | Parse errors | The filter is parsed when the code block is parsed, before subscribing. Errors appear in the existing query-error UI with the offending position. |
 | Sync cadence | One global loop that always runs while a token is configured: a full sync at startup, then an incremental sync every N seconds. |
 | Settings | Remove `autoRefreshToggle` with a settings migration. Keep `autoRefreshInterval`, default 60s, as the sync interval. The per-query `autorefresh` option still parses but is ignored and gives a deprecation warning. |
@@ -56,7 +56,7 @@ Verified against https://developer.todoist.com/api/v1/ and https://todoist.com/h
 
 **Limits.** Per user per 15 minutes: 100 full syncs and 1000 partial syncs. `/sync` has no pagination. A 429 response carries `retry_after`.
 
-**Due dates come in three kinds.** All-day (`"2026-12-01"`), floating (local datetime, `timezone: null`) and fixed (UTC `…Z` plus `timezone`). Floating dates are read in the user's timezone.
+**Due dates come in three kinds.** All-day (`"2026-12-01"`), floating (local datetime, `timezone: null`) and fixed (UTC `…Z` plus `timezone`). Floating dates are read in the evaluation timezone (see Decisions).
 
 ## Filter grammar to support
 
@@ -86,7 +86,7 @@ SyncLoop ──/sync──▶ TodoistApiClient
 Repositories (items, projects, sections, labels, collaborators, workspaces) + user
    │ "data changed"
    ▼
-Subscriptions ── each holds a parsed FilterAst ──▶ evaluate(ast, task, ctx) ──▶ hydrated Task[]
+Subscriptions ── each holds a parsed FilterAst ──▶ filterTasks(ast, items, ctx) ──▶ hydrated Task[]
    ▲
 QueryRoot (parses filter at code-block parse time)
 ```
@@ -105,7 +105,7 @@ QueryRoot (parses filter at code-block parse time)
 - **Sync loop.** Runs from plugin load. It replaces both the 600s metadata interval in `src/index.ts` and the per-block intervals in `QueryRoot`. It reads the interval from settings, and when a 429 arrives it waits out `retry_after`.
 - **Filter module** (new, under `src/query/` or its own directory; the implementer decides). Pure functions with no Obsidian or API dependencies:
   - `parseFilter(text) → { ast } | { error: { message, position } }`
-  - `evaluate(ast, task, ctx) → boolean`, where `ctx` provides now, the user's timezone, week settings, the current user id and read access to the repositories (for `##` sub-projects, collaborator names and workspaces).
+  - `filterTasks(ast, items, ctx) → matching items`, evaluated as one batch so date phrases resolve once per pass. `ctx` provides now (whose timezone is the evaluation timezone), the user's week and date-format settings, the current user id and read access to the repositories (for `##` sub-projects, collaborator names and workspaces).
   - A date-phrase parser that resolves a phrase against `now` and the timezone into an instant or range.
 - **Query parsing.** `parseFilter` runs inside the existing code-block parse. A failure there is a query error with a position. The `autorefresh` option produces a deprecation warning through the existing `generateWarnings`.
 - **Status bar item.** Registered in the plugin entry point. It renders the adapter's sync state, and clicking it starts a sync. It needs i18n strings.

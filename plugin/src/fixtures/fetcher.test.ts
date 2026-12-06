@@ -114,6 +114,8 @@ describe("FixtureFetcher", () => {
       id: "user-1",
       isPremium: true,
       tzInfo: { timezone: "Europe/London" },
+      nextWeek: 1,
+      dateFormat: "dmy",
     });
   });
 
