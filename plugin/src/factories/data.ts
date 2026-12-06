@@ -26,6 +26,8 @@ export function makeTask(id: string, opts?: Partial<Task>): Task {
       color: "grey",
       isDeleted: false,
       isArchived: false,
+      shared: false,
+      workspaceId: null,
     },
     section: opts?.section,
 
@@ -45,6 +47,8 @@ export function makeProject(id: string, opts?: Partial<Project>): Project {
     color: "grey",
     isDeleted: false,
     isArchived: false,
+    shared: opts?.shared ?? false,
+    workspaceId: opts?.workspaceId ?? null,
   };
 }
 

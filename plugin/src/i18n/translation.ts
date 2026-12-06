@@ -234,7 +234,7 @@ export type Translations = {
       commaList: string;
       danglingEscape: string;
       unknownTerm: (term: string) => string;
-      expectedName: (sigil: string) => string;
+      expectedName: (prefix: string) => string;
       expectedSearchWords: string;
       expectedDate: (prefix: string) => string;
       unsupportedDatePhrase: (phrase: string) => string;

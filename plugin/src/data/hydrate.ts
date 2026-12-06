@@ -50,6 +50,8 @@ const makeUnknownProject = (id: string): Project => {
     color: "grey",
     isDeleted: false,
     isArchived: false,
+    shared: false,
+    workspaceId: null,
   };
 };
 

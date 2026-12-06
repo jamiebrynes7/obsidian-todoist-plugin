@@ -23,7 +23,7 @@ describe("userInfoSchema", () => {
     expect(parse({})).toMatchObject({ nextWeek: 1, dateFormat: "dmy" });
   });
 
-  it("falls back to defaults for unexpected values instead of failing", () => {
-    expect(parse({ nextWeek: 8, dateFormat: 2 })).toMatchObject({ nextWeek: 1, dateFormat: "dmy" });
+  it.each([{ nextWeek: 8 }, { dateFormat: 2 }])("rejects a malformed %o", (field) => {
+    expect(() => parse(field)).toThrow();
   });
 });

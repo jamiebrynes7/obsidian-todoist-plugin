@@ -37,6 +37,8 @@ const makeFixtures = (overrides: Partial<FixtureSet> = {}): FixtureSet => ({
       color: "red",
       isDeleted: false,
       isArchived: false,
+      shared: false,
+      workspaceId: null,
     },
   ],
   sections: [

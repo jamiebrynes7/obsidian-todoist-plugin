@@ -25,7 +25,17 @@ export type Term =
   | { kind: "noDate" }
   | { kind: "noTime" }
   | { kind: "recurring" }
-  | { kind: "noDeadline" };
+  | { kind: "noDeadline" }
+  | { kind: "assigned" }
+  | { kind: "shared" }
+  | { kind: "assignedTo"; who: AssigneeRef }
+  | { kind: "assignedBy"; who: PersonRef }
+  | { kind: "addedBy"; who: PersonRef }
+  | { kind: "workspace"; name: NamePattern };
+
+export type PersonRef = { kind: "me" } | { kind: "named"; name: NamePattern };
+// `others`: assigned to anyone but the current user.
+export type AssigneeRef = PersonRef | { kind: "others" };
 
 // `due` is the task's date, or its deadline when it has no date.
 export type DateField = "date" | "due" | "deadline" | "created";

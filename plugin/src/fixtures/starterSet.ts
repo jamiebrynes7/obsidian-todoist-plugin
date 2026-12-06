@@ -22,6 +22,8 @@ const project = (
   color,
   isDeleted: false,
   isArchived: false,
+  shared: false,
+  workspaceId: null,
   ...overrides,
 });
 

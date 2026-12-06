@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T23:04:00Z
-updated_at: 2026-12-06T17:32:51Z
+updated_at: 2026-12-06T17:50:59Z
 parent: obsidian-todoist-plugin-v4ai
 blocked_by:
     - obsidian-todoist-plugin-av6k
@@ -59,3 +59,11 @@ Chosen without upstream confirmation:
 - A bare date phrase (`tomorrow`, `Jan 3`) means `date: <phrase>`; year-less dates use the current year; numeric dates follow the account's date format.
 - `no time` = has a date without a time (recurring tasks included).
 - `first day`: unsupported until this check shows its meaning.
+
+## Behaviours to pin from xhd5
+
+- Whether the current user appears in synced collaborators: `assigned to: <my own name>` only matches if so (`assigned to: me` always works).
+- `assigned by:` only matches assigned tasks; the assigner Todoist fills in on unassigned tasks is dropped.
+- `shared` reads the task's own project's `shared` flag; sub-projects of a shared project aren't assumed shared.
+- Whether sub-projects carry `workspace_id` (the plugin inherits it from ancestors in case they don't).
+- `workspace_id` arrives as a string in Sync (REST docs show an integer); a number would now fail the sync.
