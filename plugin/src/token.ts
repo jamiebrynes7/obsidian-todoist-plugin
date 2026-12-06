@@ -36,7 +36,7 @@ export namespace TokenValidation {
     const api = makeApiClient(token);
 
     try {
-      await api.getUser();
+      await api.checkToken();
       return true;
     } catch {
       return false;

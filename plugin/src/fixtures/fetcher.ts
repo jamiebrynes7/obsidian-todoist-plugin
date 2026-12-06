@@ -2,7 +2,8 @@ import camelize from "camelize-ts";
 import snakify from "snakify-ts";
 import { z } from "zod";
 
-import { createTaskParamsSchema, type Task, type TaskId } from "@/api/domain/task";
+import type { SyncResponse } from "@/api/domain/sync";
+import { createTaskParamsSchema, type SyncItem, type Task, type TaskId } from "@/api/domain/task";
 import {
   type RequestParams,
   type StatusCode,
@@ -21,6 +22,7 @@ const createTaskBodySchema = createTaskParamsSchema.extend({ content: z.string()
 export class FixtureFetcher implements WebFetcher {
   private readonly fixtures: FixtureSet;
   private tasks: Task[];
+  private readonly closedTasks: Task[] = [];
   private createdTaskCount = 0;
 
   constructor(fixtures: FixtureSet) {
@@ -51,12 +53,7 @@ export class FixtureFetcher implements WebFetcher {
       case "GET /tasks":
         return ok(singlePage(this.tasks));
       case "POST /sync":
-        return ok({
-          syncToken: fixtureSyncToken,
-          projects: this.fixtures.projects,
-          sections: this.fixtures.sections,
-          labels: this.fixtures.labels,
-        });
+        return ok(this.sync());
       case "GET /user":
         return ok(this.fixtures.user);
       case "POST /tasks":
@@ -64,6 +61,34 @@ export class FixtureFetcher implements WebFetcher {
       default:
         return error(StatusCodes.NotFound, `fixture api does not implement ${route}`);
     }
+  }
+
+  // Every sync is a full one, except that closed tasks are reported as checked so clients holding
+  // an earlier response drop them.
+  private sync(): SyncResponse {
+    const toItem = (task: Task, checked: boolean): SyncItem => ({
+      ...task,
+      userId: this.fixtures.user.id,
+      addedByUid: this.fixtures.user.id,
+      assignedByUid: null,
+      responsibleUid: null,
+      checked,
+      isDeleted: false,
+    });
+
+    return {
+      syncToken: fixtureSyncToken,
+      items: [
+        ...this.tasks.map((task) => toItem(task, false)),
+        ...this.closedTasks.map((task) => toItem(task, true)),
+      ],
+      projects: this.fixtures.projects,
+      sections: this.fixtures.sections,
+      labels: this.fixtures.labels,
+      collaborators: this.fixtures.collaborators,
+      workspaces: this.fixtures.workspaces,
+      user: { ...this.fixtures.user, tzInfo: { timezone: this.fixtures.clock.timezone } },
+    };
   }
 
   private filterTasks(query: string | null): WebResponse {
@@ -97,6 +122,7 @@ export class FixtureFetcher implements WebFetcher {
       }
     }
 
+    this.closedTasks.push(...this.tasks.filter((task) => closed.has(task.id)));
     this.tasks = this.tasks.filter((task) => !closed.has(task.id));
     return { statusCode: StatusCodes.NoContent, body: "" };
   }

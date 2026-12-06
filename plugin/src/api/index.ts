@@ -2,11 +2,9 @@ import snakify from "snakify-ts";
 import { z } from "zod";
 
 import type { SyncResponse, SyncToken } from "@/api/domain/sync";
-import { syncResponseSchema } from "@/api/domain/sync";
+import { syncResourceTypes, syncResponseSchema } from "@/api/domain/sync";
 import type { CreateTaskParams, Task, TaskId } from "@/api/domain/task";
 import { taskSchema } from "@/api/domain/task";
-import type { UserInfo } from "@/api/domain/user";
-import { userInfoSchema } from "@/api/domain/user";
 import { type RequestParams, StatusCode, type WebFetcher, type WebResponse } from "@/api/fetcher";
 import { parseApiResponse } from "@/api/validation";
 import { debug } from "@/log";
@@ -41,15 +39,15 @@ export class TodoistApiClient {
     await this.do(`/tasks/${id}/close`, "POST", {});
   }
 
-  public async getUser(): Promise<UserInfo> {
-    const response = await this.do("/user", "GET", {});
-    return parseApiResponse(userInfoSchema, response.body);
+  // Resolves only if the token is accepted; the response body is not needed.
+  public async checkToken(): Promise<void> {
+    await this.do("/user", "GET", {});
   }
 
   public async sync(token: SyncToken): Promise<SyncResponse> {
     const queryParams = snakify({
       syncToken: token,
-      resourceTypes: JSON.stringify(["projects", "labels", "sections"]),
+      resourceTypes: JSON.stringify(syncResourceTypes),
     });
     const response = await this.do("/sync", "POST", { queryParams });
     return parseApiResponse(syncResponseSchema, response.body);

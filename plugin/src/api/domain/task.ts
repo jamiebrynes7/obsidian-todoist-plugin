@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dueDateSchema } from "@/api/domain/dueDate";
 import { projectIdSchema } from "@/api/domain/project";
 import { sectionIdSchema } from "@/api/domain/section";
+import { userIdSchema } from "@/api/domain/user";
 
 export const taskIdSchema = z.string();
 export type TaskId = z.infer<typeof taskIdSchema>;
@@ -63,3 +64,13 @@ export const createTaskParamsSchema = z.object({
   deadlineDate: z.string().optional(),
 });
 export type CreateTaskParams = z.infer<typeof createTaskParamsSchema>;
+
+export const syncItemSchema = taskSchema.extend({
+  userId: userIdSchema,
+  addedByUid: userIdSchema.nullable(),
+  assignedByUid: userIdSchema.nullable(),
+  responsibleUid: userIdSchema.nullable(),
+  checked: z.boolean(),
+  isDeleted: z.boolean(),
+});
+export type SyncItem = z.infer<typeof syncItemSchema>;
