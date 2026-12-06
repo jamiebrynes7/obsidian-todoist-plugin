@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T23:04:00Z
-updated_at: 2026-12-06T12:55:22Z
+updated_at: 2026-12-06T16:40:41Z
 parent: obsidian-todoist-plugin-v4ai
 blocked_by:
     - obsidian-todoist-plugin-qdp5
@@ -33,3 +33,9 @@ A hand-written date-phrase parser that resolves a phrase against now and the use
 
 - The user schema carries only `id`, `isPremium` and `tzInfo.timezone`. Add `start_day`, `next_week` and `date_format` here, when week-relative phrases and numeric dates need them. They were left out because a strict field that nothing reads can fail the whole sync.
 - `tz_info.timezone` may be a fixed offset such as `GMT +10:00` rather than an IANA name. `date_format` is 0 for DD-MM-YYYY and 1 for MM-DD-YYYY. Normalise both at the schema boundary so consumers get values they can use directly (design review of ms9o).
+
+## Notes from qdp5
+
+- `classifyTerm` in `plugin/src/filter/parse.ts` handles `search:` as a one-off prefix branch. This ticket adds a dozen prefix terms (`date:`, `due before:`, …): replace the branch with one longest-prefix table of handlers that receive the remaining `TermChar`s, and decide there once that keywords/prefixes only match unescaped characters.
+- `TermChar.offset` records each character's source offset so phrase-parse errors can point inside the term, not just at its start.
+- Prefer a fixed `now` in `EvaluationContext`, built once per evaluation pass, over a clock read per term, so one pass can't straddle midnight.

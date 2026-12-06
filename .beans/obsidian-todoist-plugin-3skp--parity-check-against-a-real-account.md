@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T23:04:00Z
-updated_at: 2026-12-06T13:06:50Z
+updated_at: 2026-12-06T16:53:34Z
 parent: obsidian-todoist-plugin-v4ai
 blocked_by:
     - obsidian-todoist-plugin-av6k
@@ -37,3 +37,13 @@ Also settle against real `/sync` payloads:
 - When does an incremental request come back with `full_sync: true`?
 
 - Observed live in ms9o's test run: after closing a task (and implicitly its subtask) through REST, the next incremental sync removed both from the adapter. That confirms completions arrive in a form the removal rule handles. Whether that form is `checked: true` or something else is still unrecorded.
+
+## Behaviours to pin from qdp5
+
+The filter core (qdp5) chose these without upstream confirmation; check them against REST /tasks/filter:
+
+- Names (projects, sections, labels) and keywords match case-insensitively.
+- Whitespace between a sigil and its name is ignored (`# Work` = `#Work`).
+- Escaped characters in keyword or `search:` terms are rejected as unknown terms (e.g. `search: a\ b`).
+- `search:` matches task content only, not the description.
+- `!/*` matches a task whose section id isn't in the synced sections.
