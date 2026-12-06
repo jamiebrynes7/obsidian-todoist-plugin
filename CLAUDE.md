@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Last verified: 2026-12-05
+Last verified: 2026-12-06
 
 ## Monorepo Structure
 
@@ -28,3 +28,8 @@ Each workspace has its own `package.json` and commands. See workspace-specific `
 - All user-facing text in the plugin must use i18n (see `plugin/CLAUDE.md`)
 - Run lint/format checks from the workspace directory: `npm run lint:check` / `npm run lint:fix`
 - Reference issues in commits and PRs with `Addresses #123`, never `Fixes`/`Closes`/`Resolves`: those close the issue on merge, but issues stay open until the fix ships in a release
+
+## Work Tracking
+
+- Work is tracked as beans (`.beans/`, `beans` CLI); specs behind them live in `specs/`
+- Use the `whats-next` skill to pick work and `task-implementer` to implement a bean end-to-end: one branch and one rebase-auto-merged PR per task, with `design-reviewer` and `code-reviewer` subagent passes before the user's review
