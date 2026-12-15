@@ -1,3 +1,4 @@
+import { ar } from "@/i18n/langs/ar";
 import { en } from "@/i18n/langs/en";
 import { nl } from "@/i18n/langs/nl";
 import { ptBR } from "@/i18n/langs/pt-BR";
@@ -47,6 +48,11 @@ type LanguageDefinition = {
 // Register new languages here. The key should be the language key as seen
 // in the root of the HTML document (e.g. "fr", "es", etc.).
 export const registry: Record<string, LanguageDefinition> = {
+  ar: {
+    name: "العربية",
+    code: "ar",
+    translations: ar,
+  },
   en: {
     name: "English",
     code: "en",

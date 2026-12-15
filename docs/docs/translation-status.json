@@ -2,6 +2,11 @@
   "total": 227,
   "statuses": [
     {
+      "name": "العربية",
+      "code": "ar",
+      "completed": 227
+    },
+    {
       "name": "English",
       "code": "en",
       "completed": 227
